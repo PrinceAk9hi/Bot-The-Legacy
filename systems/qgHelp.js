@@ -24,6 +24,8 @@ const PREFIX=[
   ['=acp @membre | ID | PseudoRoblox','Accepte la demande d’adhésion au groupe Roblox et donne le rang Membre confirmé.'],
   ['=derank @membre motif','Retire le membre de la famille (grades, rôles d’exécutant) et de la communauté Roblox.'],
   ['=familles','Membres présents dans une autre famille School.'],
+  ['=test · =confirmé · =expert · =senior · =prestigieux','Membres de ce grade et leur nombre.'],
+  ['=grades','Nombre de membres de chaque grade de la famille.'],
   ['=statsrecrutement [jours]','Statistiques de recrutement (7 jours par défaut).'],
   ['=sauvegarde','Sauvegarde immédiate des données du bot (Direction).'],
   ['=restore','Restaure une sauvegarde : en réponse au fichier, sinon la plus récente (Direction).'],

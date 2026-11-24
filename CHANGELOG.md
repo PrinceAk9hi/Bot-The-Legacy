@@ -6,6 +6,12 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 114 — Commandes =test, =confirmé, =expert, =senior, =prestigieux, =grades
+
+- =test, =confirmé (ou =confirme), =expert, =senior, =prestigieux : nombre de membres du grade et la liste, en petit,
+  avec la date où chacun a reçu le grade. =grades : nombre de membres de chaque grade et le total.
+- Ajouté : `systems/qgGradeCount.js`. Modifiés : `systems/qgServer.js`, `systems/qgHelp.js`, tests.
+
 ## 113 — /profil : ancienneté dans le QG ; plus d'XP en vocal
 
 - /profil comptait l'ancienneté depuis l'arrivée sur le serveur Discord : elle part maintenant de l'arrivée dans

@@ -339,3 +339,16 @@ test('XP vocal : 15 XP, +10 en stream ou caméra, plafond 800 ; /profil compte d
  a.save(s=>{s.schoolFamilyMembership={m:{active:true,joinedAt:now-3*86400000}};});
  assert.equal(require('../systems/qgCommunityUpgrade').arrival('m'),now-3*86400000);
 });
+
+test('=test, =confirmé… : membres et nombre par grade ; =grades : tous les grades',()=>{
+ const gc=require('../systems/qgGradeCount');
+ assert.equal(gc._test.parse('=test'),'test');assert.equal(gc._test.parse('=Confirmé'),'confirmed');assert.equal(gc._test.parse('=confirme'),'confirmed');
+ assert.equal(gc._test.parse('=prestigieux'),'prestigious');assert.equal(gc._test.parse('=grades'),'all');assert.equal(gc._test.parse('=clear 5'),null);assert.equal(gc._test.parse('=autre'),null);
+ a.save(s=>{s.schoolRoles={test:'rt',confirmed:'rc'};s.schoolRoleSince={m1:{rt:2000},m2:{rt:1000}};});
+ const m=(id,...r)=>({id,user:{bot:false},roles:{cache:new Map(r.map(x=>[x,{}]))}});
+ const members=new Collection([['m1',m('m1','rt')],['m2',m('m2','rt')],['m3',m('m3','rc')]]);
+ const e=gc._test.payload({},members,'test').toJSON();
+ assert.equal(e.title,'🎖️ Membre Test · 2');assert.match(e.description,/<@&rt> — \*\*2\*\* membres\n\n-# <@m2> - <t:1:d>\n-# <@m1> - <t:2:d>/);
+ const all=gc._test.payload({},members,'all').toJSON().description;
+ assert.match(all,/<@&rc> — \*\*1\*\* membre\n<@&rt> — \*\*2\*\* membres/);assert.match(all,/Total : 3 membres/);
+});

@@ -420,6 +420,7 @@ async function message(m){
  if(await require('./qgSchoolNews').message(m))return;
  if(await require('./qgVoiceTools').message(m))return;
  if(await require('./qgOtherFamilies').command(m))return;
+ if(await require('./qgGradeCount').command(m))return;
  if(await require('./qgBackup').command(m))return;
  if(await require('./qgSecurity').command(m))return;
  if(await require('./qgRecruitmentStats').command(m))return;

@@ -29,7 +29,9 @@ function collect(member,now=Date.now()){
  const week=metrics.week(id,now),voiceTotal=metrics.total(id)?.milliseconds||0;
  const casino=require('./qgCasinoGames').store.peek(id),verification=s.schoolEntryVerification?.[id];
  const roles=s.schoolRoles||{},team=Object.entries(roles).some(([k,rid])=>/(Management|Lead)$/.test(k)&&member.roles.cache.has(rid));
- const days=member.joinedTimestamp?Math.max(0,Math.floor((now-member.joinedTimestamp)/DAY)):null;
+ // Ancienneté dans le QG : arrivée dans la famille (acceptation), sinon arrivée sur le serveur.
+ const since=require('./qgCommunityUpgrade').arrival(id)||member.joinedTimestamp||null;
+ const days=since?Math.max(0,Math.floor((now-since)/DAY)):null;
  const p={name:member.displayName,username:member.user.username,roblox:verification?.robloxName||null,title:title(member),level,xp,current:levels.threshold(level),next:levels.threshold(level+1),position,days,weekMessages:week.messages,weekVoice:week.voiceMs,voiceTotal,casino};
  p.badges=badges({...p,team,verified:Boolean(verification?.robloxName)});
  return p;

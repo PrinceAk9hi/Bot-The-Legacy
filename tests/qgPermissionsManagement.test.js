@@ -325,3 +325,17 @@ test('panel du vocal : panel impossible à modifier remplacé par un neuf ; erre
  await vc.handle({...base,customId:'qgs:voice:unlock:v1',message:{id:'np'},editReply:async()=>{}});
  assert.match(notes.at(-1),/n’existe plus/);
 });
+
+test('XP vocal : 15 XP, +10 en stream ou caméra, plafond 800 ; /profil compte depuis l’arrivée dans la famille',()=>{
+ const levels=require('../systems/qgLevels');
+ fs.rmSync(path.join(dir,'qgXp.json'),{force:true});
+ assert.equal(levels.award('a','voice',1e12),15);
+ assert.equal(levels.award('b','voice',1e12,null,{stream:true}),25);
+ // Plafond vocal de 800 XP par jour.
+ let t=1e12,total=0;for(let n=0;n<60;n++){t+=120000;total+=levels.award('c','voice',t,null,{stream:true});}
+ assert.equal(total,800);
+ // Profil : ancienneté depuis l’entrée dans la famille, pas depuis l’arrivée sur le serveur.
+ const now=Date.UTC(2026,10,24);
+ a.save(s=>{s.schoolFamilyMembership={m:{active:true,joinedAt:now-3*86400000}};});
+ assert.equal(require('../systems/qgCommunityUpgrade').arrival('m'),now-3*86400000);
+});

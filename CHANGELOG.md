@@ -6,6 +6,14 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 113 — /profil : ancienneté dans le QG ; plus d'XP en vocal
+
+- /profil comptait l'ancienneté depuis l'arrivée sur le serveur Discord : elle part maintenant de l'arrivée dans
+  la famille (acceptation), et seulement à défaut de l'arrivée sur le serveur.
+- XP vocal (micro et son activés) : 15 XP toutes les 2 minutes au lieu de 10, +10 XP en partageant son écran ou sa
+  caméra ; plafond vocal 800 XP par jour (messages : toujours 500). Texte du salon niveaux mis à jour.
+- Modifiés : `systems/qgProfile.js`, `systems/qgCommunityUpgrade.js`, `systems/qgLevels.js`, tests.
+
 ## 112 — Panel des vocaux : actions en file, renommage non bloquant, anciens panels remplacés
 
 - Plus de « Une modification est déjà en cours » : les actions d'un même vocal sont exécutées l'une après l'autre.

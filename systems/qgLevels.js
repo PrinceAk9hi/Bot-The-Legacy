@@ -6,7 +6,8 @@ const threshold=n=>n<=0?0:Math.round(20*n+20*n*n+0.4*n*n*n);
 const level=xp=>{let n=0;while(n<1000&&threshold(n+1)<=Math.max(0,xp))n++;return n;};
 const oldLevel=xp=>Math.floor(Math.sqrt(Math.max(0,xp)/25));
 const MILESTONES=[5,10,20,35,50,75,100];
-const MESSAGE_XP=20,MESSAGE_COOLDOWN=45000,VOICE_XP=10,DAILY_CAP=500;
+// Vocal (micro et son actifs) : 15 XP toutes les 2 minutes, +10 en partageant son écran ou sa caméra ; plafond vocal 800/jour.
+const MESSAGE_XP=20,MESSAGE_COOLDOWN=45000,VOICE_XP=15,STREAM_BONUS=10,DAILY_CAP=500,VOICE_CAP=800;
 // Passage en v3 : personne ne perd de niveau avec la nouvelle courbe.
 function upgrade(p){if(p.progressionVersion===3)return;if(p.progressionVersion!==2)p.xp=p.xp/4;p.xp=Math.max(Math.round(p.xp),threshold(oldLevel(p.xp)));p.progressionVersion=3;}
 function migrate(){update('qgXp',all=>{for(const p of Object.values(all))if(p&&typeof p.xp==='number')upgrade(p);});}
@@ -14,7 +15,7 @@ function migrate(){update('qgXp',all=>{for(const p of Object.values(all))if(p&&t
 const day=now=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
 const locks=new Map();let voiceAt=0,voiceBusy=false;const voicePrevious=new Map();
 const serial=(id,fn)=>{const next=(locks.get(id)||Promise.resolve()).catch(()=>{}).then(fn);locks.set(id,next);next.finally(()=>{if(locks.get(id)===next)locks.delete(id);}).catch(()=>{});return next;};
-function award(id,source,now,hash){
+function award(id,source,now,hash,{stream=false}={}){
  let gained=0;
  update('qgXp',all=>{
   const p=all[id]||={xp:0,day:day(now),messageDaily:0,voiceDaily:0,recent:[],progressionVersion:3};
@@ -26,7 +27,7 @@ function award(id,source,now,hash){
    p.lastMessage=now;p.messageDaily+=gained;p.recent=[...p.recent,{hash,at:now}].slice(-20);
   }else{
    if(now-(p.lastVoice||0)<110000)return;
-   gained=Math.min(VOICE_XP,DAILY_CAP-p.voiceDaily);if(gained<=0)return;p.voiceDaily+=gained;p.lastVoice=now;
+   gained=Math.min(VOICE_XP+(stream?STREAM_BONUS:0),VOICE_CAP-p.voiceDaily);if(gained<=0)return;p.voiceDaily+=gained;p.lastVoice=now;
   }
   p.xp+=gained;p.updatedAt=now;
  });return gained;
@@ -71,7 +72,7 @@ async function voice(guild,state,now=Date.now()){
    if(!v.channelId||!voiceParents.includes(v.channel?.parentId)||creators.includes(v.channelId)||v.mute||v.deaf||v.suppress||!eligible(v.member,state))continue;
    const group=groups.get(v.channelId)||[];group.push(v.member);groups.set(v.channelId,group);
   }
-  for(const [channelId,group] of groups)if(group.length>=2)for(const member of group){voicePrevious.set(member.id,channelId);if(validInterval&&group.filter(m=>previous.get(m.id)===channelId).length>=2&&previous.get(member.id)===channelId)await serial(member.id,async()=>{award(member.id,'voice',now);await sync(member,state);});}
+  for(const [channelId,group] of groups)if(group.length>=2)for(const member of group){voicePrevious.set(member.id,channelId);if(validInterval&&group.filter(m=>previous.get(m.id)===channelId).length>=2&&previous.get(member.id)===channelId)await serial(member.id,async()=>{award(member.id,'voice',now,null,{stream:!!(member.voice?.streaming||member.voice?.selfVideo)});await sync(member,state);});}
  }finally{voiceBusy=false;}
 }
 async function command(m,state){
@@ -99,5 +100,5 @@ async function command(m,state){
  await m.reply({embeds:[layout.embed('🏆 Classement QG',rows.join('\n')||'Le classement attend ses premiers participants.')],allowedMentions:{parse:[]}});return true;
 }
 const panel=()=>({embeds:[layout.embed('🏆 Progression et niveaux',
-'Les niveaux récompensent une participation régulière, sans donner de permissions de modération.\n\n**Messages** : 20 XP, au maximum une fois toutes les 45 secondes, dans le chat, les médias, les présentations ou la recherche de joueurs. 10 caractères et 2 mots minimum ; commandes, liens seuls et répétitions ne rapportent rien. Plafond : **500 XP par jour**.\n\n**Vocal** : 10 XP toutes les 2 minutes dans les vocaux communautaires, avec au moins deux membres vérifiés non muets et non assourdis. Pas d’XP en attente aide, dans le créateur de vocal, en solo ou pendant une interruption du bot. Plafond : **500 XP par jour**.\n\n**Progression** : les premiers niveaux arrivent vite, les suivants demandent de plus en plus d’activité. Niveau 1 : 40 XP (2 messages) ; niveau 5 : 650 XP ; niveau 10 : 2 600 XP ; niveau 20 : 11 600 XP ; niveau 50 : 101 000 XP ; niveau 100 : 602 000 XP.\n\nRôles aux niveaux **5, 10, 20, 35, 50, 75 et 100** : seul ton meilleur palier est conservé.\n\n`=niveau` ou `=niveau @membre` • `=classement` • `/classement` (niveaux, vocal ou messages)\nRemise à zéro des plafonds à minuit, heure de Paris.')],allowedMentions:{parse:[]}});
-module.exports={migrate,resetVoice:id=>voicePrevious.delete(id),message,voice,command,panel,level,threshold,award,eligible};
+'Les niveaux récompensent une participation régulière, sans donner de permissions de modération.\n\n**Messages** : 20 XP, au maximum une fois toutes les 45 secondes, dans le chat, les médias, les présentations ou la recherche de joueurs. 10 caractères et 2 mots minimum ; commandes, liens seuls et répétitions ne rapportent rien. Plafond : **500 XP par jour**.\n\n**Vocal** : 15 XP toutes les 2 minutes dans les vocaux communautaires, micro et son activés (ni muet ni en sourdine), avec au moins un autre membre vérifié. **+10 XP** en partageant ton écran ou ta caméra. Pas d’XP en attente aide, dans le créateur de vocal, en solo ou pendant une interruption du bot. Plafond : **800 XP par jour**.\n\n**Progression** : les premiers niveaux arrivent vite, les suivants demandent de plus en plus d’activité. Niveau 1 : 40 XP (2 messages) ; niveau 5 : 650 XP ; niveau 10 : 2 600 XP ; niveau 20 : 11 600 XP ; niveau 50 : 101 000 XP ; niveau 100 : 602 000 XP.\n\nRôles aux niveaux **5, 10, 20, 35, 50, 75 et 100** : seul ton meilleur palier est conservé.\n\n`=niveau` ou `=niveau @membre` • `=classement` • `/classement` (niveaux, vocal ou messages)\nRemise à zéro des plafonds à minuit, heure de Paris.')],allowedMentions:{parse:[]}});
+module.exports={VOICE_XP,STREAM_BONUS,VOICE_CAP,migrate,resetVoice:id=>voicePrevious.delete(id),message,voice,command,panel,level,threshold,award,eligible};

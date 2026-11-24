@@ -218,4 +218,4 @@ async function execute(i){
  const missing=optional.filter(k=>!a.state().schoolRoles?.[k]);
  return i.editReply({embeds:[embed('QG actualisé',`Gestion RP disponible, panel des gestions actualisé, effectifs et niveaux mis à jour.\n${missing.length?'Séparateurs non retrouvés : '+missing.join(', ')+'. Associe tes rôles existants avec /sync associer-separateur.':'Séparateurs existants associés.'}\nLes dates historiques absentes restent indiquées comme inconnues.`)],allowedMentions:{parse:[]}});
 }
-module.exports={leadRoles,execute,discover,recordVerification,recruited,memberChanged,roster,tick,family,announce,recruitPayload,fullRoster,badgeMap,_test:{rosterPage,rosterPages,fullRoster,roleEmoji}};
+module.exports={arrival,leadRoles,execute,discover,recordVerification,recruited,memberChanged,roster,tick,family,announce,recruitPayload,fullRoster,badgeMap,_test:{rosterPage,rosterPages,fullRoster,roleEmoji}};

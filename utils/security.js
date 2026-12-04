@@ -2,6 +2,12 @@ const { SECURITY, ROLES } = require("../config/soulSociety");
 const { MessageFlags, ApplicationCommandOptionType } = require("discord.js");
 
 const FOUNDATION_ROLE_IDS = [ROLES.founderMalach, ROLES.founderMrLarbi, ROLES.rightHand];
+const OWNER_ID = SECURITY.ownerUserId;
+
+// Commandes ouvertes aux membres (memberCare.personal) et aux recruteurs (memberCare.recruiter).
+// Une seule liste pour les commandes slash et préfixe : ajouter une commande ici l'ouvre des deux côtés.
+const MEMBER_COMMANDS = Object.freeze(["bienvenue", "mon-profil", "carte", "absence", "anniversaire", "sound", "stopsound", "play", "musique", "queue", "skip", "casino", "solde", "daily", "slots", "roulette", "blackjack", "mines", "classement-casino", "stats-casino"]);
+const RECRUITER_COMMANDS = Object.freeze(["suivi-test", "convocation"]);
 
 function hasBypass(subject) {
     const member = subject?.member || subject;
@@ -38,7 +44,7 @@ function findProtectedTarget(options, action = "") {
 }
 
 async function blockProtectedInteraction(interaction, action = interaction.commandName) {
-    if (interaction.user.id === "547192186547077130") return false;
+    if (interaction.user.id === OWNER_ID) return false;
     const target = findProtectedTarget(interaction.options?.data, action);
     if (!target) return false;
     const payload = { content: "🛡️ Ce compte est protégé contre cette action." };
@@ -48,7 +54,7 @@ async function blockProtectedInteraction(interaction, action = interaction.comma
     return true;
 }
 
-module.exports = { hasBypass, hasAccessPermission, isProtectedUser, findProtectedTarget, blockProtectedInteraction };
+module.exports = { OWNER_ID, MEMBER_COMMANDS, RECRUITER_COMMANDS, hasBypass, hasAccessPermission, isProtectedUser, findProtectedTarget, blockProtectedInteraction };
 
 // Restriction commune à toutes les commandes slash ; ne bloque pas les panels publics.
 async function blockUnauthorizedSlash(interaction) {
@@ -66,8 +72,8 @@ async function blockUnauthorizedSlash(interaction) {
         }
         if (hasBypass(interaction)) return false;
         const { personal, recruiter } = require("./memberCare");
-        if (["bienvenue", "mon-profil", "carte", "absence", "anniversaire", "sound", "stopsound", "play", "musique", "queue", "skip", "casino", "solde", "daily", "slots", "roulette", "blackjack", "mines", "classement-casino", "stats-casino"].includes(interaction.commandName) && personal(interaction.member)) return false;
-        if (["suivi-test", "convocation"].includes(interaction.commandName) && recruiter(interaction.member)) return false;
+        if (MEMBER_COMMANDS.includes(interaction.commandName) && personal(interaction.member)) return false;
+        if (RECRUITER_COMMANDS.includes(interaction.commandName) && recruiter(interaction.member)) return false;
     }
     if (autocomplete) await interaction.respond([]);
     else await interaction.reply({ content: "❌ Les commandes sont réservées à Aven, aux rôles bypass et à la fondation.", flags: MessageFlags.Ephemeral });
@@ -76,11 +82,11 @@ async function blockUnauthorizedSlash(interaction) {
 module.exports.blockUnauthorizedSlash = blockUnauthorizedSlash;
 
 function canUseCommand(subject, name) {
-    if (['ad', 'line', 'bot'].includes(name)) return (subject?.user?.id || subject?.member?.user?.id || subject?.id) === '547192186547077130';
+    if (['ad', 'line', 'bot'].includes(name)) return (subject?.user?.id || subject?.member?.user?.id || subject?.id) === OWNER_ID;
     if (hasBypass(subject)) return true;
     const member = subject.member || subject;
     const { personal, recruiter } = require('./memberCare');
-    if (['bienvenue','mon-profil','carte','absence','anniversaire','sound','stopsound','play','musique','queue','skip','casino','solde','daily','slots','roulette','blackjack','mines','classement-casino','stats-casino'].includes(name)) return personal(member);
-    return ['suivi-test','convocation'].includes(name) && recruiter(member);
+    if (MEMBER_COMMANDS.includes(name)) return personal(member);
+    return RECRUITER_COMMANDS.includes(name) && recruiter(member);
 }
 module.exports.canUseCommand = canUseCommand;

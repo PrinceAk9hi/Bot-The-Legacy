@@ -1,6 +1,6 @@
 const { blockProtectedInteraction } = require("../utils/security");
 
-const { hasBypass } = require("../utils/security");
+const { hasBypass, OWNER_ID } = require("../utils/security");
 
 const {
     SlashCommandBuilder,
@@ -576,7 +576,7 @@ module.exports = {
             // ==================================================
 
             if (
-                interaction.user.id !== "547192186547077130" && member.id ===
+                interaction.user.id !== OWNER_ID && member.id ===
                 interaction.guild.ownerId
             ) {
                 return interaction.editReply({

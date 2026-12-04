@@ -1,9 +1,9 @@
 const { IDENTITY, CHANNELS } = require('../config/soulSociety');
-const { isProtectedUser } = require('./security');
+const { isProtectedUser, OWNER_ID } = require('./security');
 const { read, update } = require('./recruitmentData');
 const VERIFY_LOG = '1468702405263757395';
 const ORDR = '1477314986463199385';
-const exempt = m => m.id === '547192186547077130' || m.id === m.guild.ownerId || isProtectedUser(m.id);
+const exempt = m => m.id === OWNER_ID || m.id === m.guild.ownerId || isProtectedUser(m.id);
 async function log(guild,title,member,detail,channelId=VERIFY_LOG) {
   const logger=guild?.client?.logs;
   if(!logger?.emit)return false;

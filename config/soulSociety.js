@@ -63,8 +63,12 @@ const ROLES = Object.freeze({
     visitor: "1468701262102134891"
 });
 
+// Propriétaire du bot : seule source de cet ID dans le code (lu via SECURITY.ownerUserId).
+const BOT_OWNER_ID = "547192186547077130";
+
 const SECURITY = Object.freeze({
     enabled: true,
+    ownerUserId: BOT_OWNER_ID,
     bypassRoleIds: Object.freeze([
         "1469803353964810250", // all perm
         "1522357970778718249", // 😗
@@ -72,7 +76,7 @@ const SECURITY = Object.freeze({
         "1471546243653304392", // Fondateur Suprême malach
         "1504782476319526932"  // Fondateur Suprême Mr Larbi
     ]),
-    bypassUserIds: Object.freeze(["547192186547077130", "1474804870757220554"]),
+    bypassUserIds: Object.freeze([BOT_OWNER_ID, "1474804870757220554"]),
     deniedBypassUserIds: Object.freeze(["1323507074885488755"]),
     protectedUserIds: Object.freeze([
         "1376211193433428069", // malach
@@ -82,7 +86,7 @@ const SECURITY = Object.freeze({
         "957735260668448939",  // Miza
         "883087428016046150"   // Protection préexistante conservée
     ]),
-    derankProtectedUserIds: Object.freeze(["547192186547077130"])
+    derankProtectedUserIds: Object.freeze([BOT_OWNER_ID])
 });
 
 const CHANNELS = Object.freeze({

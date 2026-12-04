@@ -1,6 +1,6 @@
 const { inOffice, OFFICE_MESSAGE } = require("../utils/soulActivityHelpers");
 const { syncSoulMember } = require("../utils/syncSoulMember");
-const { hasBypass } = require("../utils/security");
+const { hasBypass, OWNER_ID } = require("../utils/security");
 
 const { COLORS: SOUL_COLORS } = require("../config/soulSociety");
 
@@ -65,7 +65,7 @@ const CONFIG = {
     salonCR:
         "1550241655255203921",
 
-    ownerId: "547192186547077130"
+    ownerId: OWNER_ID
 };
 
 // ======================================================

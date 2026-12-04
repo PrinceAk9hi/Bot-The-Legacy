@@ -1,8 +1,8 @@
 const { read, update } = require('./recruitmentData');
-const { isProtectedUser } = require('./security');
+const { isProtectedUser, OWNER_ID } = require('./security');
 const { IDENTITY, CHANNELS } = require('../config/soulSociety');
 const locks = new Set();
-const exempt = member => !member || member.user.bot || member.id === '547192186547077130' ||
+const exempt = member => !member || member.user.bot || member.id === OWNER_ID ||
     member.id === member.guild.ownerId || isProtectedUser(member.id, 'derank');
 
 async function automaticDerank(member, reason, key, stillEligible = async () => true) {

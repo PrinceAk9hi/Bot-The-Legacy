@@ -1,6 +1,6 @@
 const {PermissionFlagsBits:P,EmbedBuilder}=require('discord.js');
 const {MAIN_RANKS}=require('../config/ranks');
-const {hasBypass,isProtectedUser}=require('./security');
+const {hasBypass,isProtectedUser,OWNER_ID}=require('./security');
 const {eligible}=require('./soulActivityHelpers');
 const plan=require('./conferencePlan');
 const NOTE_CHANNEL='1506322302286037025';
@@ -22,7 +22,7 @@ async function apply(guild,r,id,kind){
  const member=await guild.members.fetch({user:id,force:true});
  if(!eligible(member))throw Error('Le membre ne fait plus partie des effectifs.');
  const a=kind==='note'?r.notes[id]:r.actions[id];
- if(actor.id!=='547192186547077130'&&isProtectedUser(id,a.type==='derank'?'derank':a.type||'note'))throw Error('Compte protégé.');
+ if(actor.id!==OWNER_ID&&isProtectedUser(id,a.type==='derank'?'derank':a.type||'note'))throw Error('Compte protégé.');
  const reason=(a.reason||'Aucune raison précisée.').slice(0,500);
  if(kind==='note'){
   const target=plan.NOTES[a.value-1];if(!target)throw Error('Note inconnue.');

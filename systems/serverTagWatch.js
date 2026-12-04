@@ -1,5 +1,5 @@
-const { isProtectedUser } = require("../utils/security");
-const isTagExempt = member => member?.id === "547192186547077130" || isProtectedUser(member?.id);
+const { isProtectedUser, OWNER_ID } = require("../utils/security");
+const isTagExempt = member => member?.id === OWNER_ID || isProtectedUser(member?.id);
 
 const { COLORS: SOUL_COLORS } = require("../config/soulSociety");
 

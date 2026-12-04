@@ -4,7 +4,7 @@ migrateDataDirectory(require("path").join(__dirname, "data"));
 
 const { hasBypass: soulHasBypass } = require("./utils/security");
 const { RANK_ALLOWED_ROLES: SOUL_CONTROL_ROLES } = require("./config/ranks");
-const { isProtectedUser, findProtectedTarget } = require("./utils/security");
+const { isProtectedUser, findProtectedTarget, OWNER_ID } = require("./utils/security");
 
 require("dotenv").config();
 
@@ -1006,7 +1006,7 @@ async function getUserPanelMembers(
     }
 
     if (
-        (interaction.user.id !== "547192186547077130" && isProtectedUser(
+        (interaction.user.id !== OWNER_ID && isProtectedUser(
             targetId
         ))
     ) {
@@ -1107,7 +1107,7 @@ async function handleUserButton(
     }
 
     if (
-        (interaction.user.id !== "547192186547077130" && isProtectedUser(
+        (interaction.user.id !== OWNER_ID && isProtectedUser(
             targetId
         ))
     ) {
@@ -1679,7 +1679,7 @@ async function handleUserChannelSelect(
     }
 
     if (
-        (interaction.user.id !== "547192186547077130" && isProtectedUser(
+        (interaction.user.id !== OWNER_ID && isProtectedUser(
             targetId
         ))
     ) {
@@ -2575,7 +2575,7 @@ client.on(
             // ==================================================
 
             const protectedTarget =
-                interaction.user.id === "547192186547077130" ? null : findProtectedUserInOptions(interaction.options.data, interaction.commandName);
+                interaction.user.id === OWNER_ID ? null : findProtectedUserInOptions(interaction.options.data, interaction.commandName);
 
             if (
                 protectedTarget
@@ -2758,7 +2758,7 @@ client.on(
             if (
                 (isProtectedUser(
                     memberId
-                ) && client.menottes.get(memberId)?.moderatorId !== "547192186547077130" && client.chiens.get(memberId)?.maitreId !== "547192186547077130")
+                ) && client.menottes.get(memberId)?.moderatorId !== OWNER_ID && client.chiens.get(memberId)?.maitreId !== OWNER_ID)
             ) {
                 let changed =
                     false;
@@ -2837,7 +2837,7 @@ client.on(
                 if (
                     (isProtectedUser(
                         targetId
-                    ) && data.maitreId !== "547192186547077130")
+                    ) && data.maitreId !== OWNER_ID)
                 ) {
                     client.chiens.delete(
                         targetId
@@ -2960,7 +2960,7 @@ client.on(
             if (
                 (isProtectedUser(
                     newMember.id
-                ) && client.lockedNames.get(newMember.id)?.moderatorId !== "547192186547077130")
+                ) && client.lockedNames.get(newMember.id)?.moderatorId !== OWNER_ID)
             ) {
                 if (
                     client.lockedNames.delete(
@@ -3042,7 +3042,7 @@ async function restoreActiveVoiceControls() {
         if (
             (isProtectedUser(
                 memberId
-            ) && data.moderatorId !== "547192186547077130")
+            ) && data.moderatorId !== OWNER_ID)
         ) {
             client.menottes.delete(
                 memberId
@@ -3113,7 +3113,7 @@ async function restoreActiveVoiceControls() {
         if (
             (isProtectedUser(
                 targetId
-            ) && data.maitreId !== "547192186547077130")
+            ) && data.maitreId !== OWNER_ID)
         ) {
             client.chiens.delete(
                 targetId

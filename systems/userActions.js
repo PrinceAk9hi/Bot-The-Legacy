@@ -1,7 +1,7 @@
 const {Events,ActionRowBuilder,ButtonBuilder,ButtonStyle,ModalBuilder,TextInputBuilder,TextInputStyle,MessageFlags}=require('discord.js');
 const {MAIN_RANKS}=require('../config/ranks');
 const {IDENTITY}=require('../config/soulSociety');
-const {hasBypass,isProtectedUser,OWNER_ID}=require('../utils/security');
+const {hasBypass,isProtectedFrom}=require('../utils/security');
 const prison=require('../utils/prison');
 const actions={derank:'Derank',up:'Rankup',down:'Rétrograder',prison:'Prison',release:'Libérer'};
 function buttons(owner,target){return new ActionRowBuilder().addComponents(Object.entries(actions).map(([a,label])=>new ButtonBuilder().setCustomId(`memberctl:${a}:${owner}:${target}`).setLabel(label).setStyle(['derank','prison'].includes(a)?ButtonStyle.Danger:ButtonStyle.Secondary)));}
@@ -32,7 +32,7 @@ function register(client){
     const tab=['apps','history'].includes(expected)?expected:'summary';
     return i.editReply(require('./candidateProfile').payload(member,owner,tab,Number(i.customId.split(':')[5])||0));
    }
-   if(i.user.id!==OWNER_ID&&isProtectedUser(target,action==='derank'?'derank':action))return fail('Ce compte est protégé.');
+   if(isProtectedFrom(i.user.id,target,action))return fail('Ce compte est protégé.');
    const member=await i.guild.members.fetch(target);if(member.user.bot)return fail('Choisis un membre humain.');
    let grade;if(action==='up'||action==='down')grade=adjacent(member,action);
    if(i.isButton()){

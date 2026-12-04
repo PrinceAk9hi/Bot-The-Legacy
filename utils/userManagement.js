@@ -1,5 +1,5 @@
 const {ActionRowBuilder,ButtonBuilder,ButtonStyle,ModalBuilder,TextInputBuilder,TextInputStyle,MessageFlags,ContainerBuilder,TextDisplayBuilder}=require('discord.js');
-const {hasBypass,isProtectedUser,OWNER_ID}=require('./security');
+const {hasBypass,isProtectedFrom}=require('./security');
 const {RANK_ALLOWED_ROLES,MAIN_RANKS}=require('../config/ranks');
 const {IDENTITY,ROLES,COLORS}=require('../config/soulSociety');
 const busy=new Set();
@@ -55,7 +55,7 @@ async function handle(i){
    if(action!=='convocation'&&!reason)return fail('Le motif est obligatoire.');
    if(action==='convocation')return await require('../commandes/convocation').execute(adapter(i,member,actor,'convocation',{date:i.fields.getTextInputValue('date').trim(),raison:reason}));
    if(action==='warning')return await require('../commandes/avert').execute(adapter(i,member,actor,'avert',{choixavert:level,raison:reason}));
-   if(i.user.id!==OWNER_ID&&isProtectedUser(target,'rank'))return fail('Ce compte est protégé.');
+   if(isProtectedFrom(i.user.id,target,'rank'))return fail('Ce compte est protégé.');
    if(!member.roles.cache.has(ROLES.test))return fail('Ce membre n’est plus en période de test. Aucune modification effectuée.');
    if(Object.values(MAIN_RANKS).some(r=>r.roleId!==ROLES.test&&member.roles.cache.has(r.roleId))||member.roles.cache.has(ROLES.confirmed))return fail('Le membre possède déjà un autre grade : vérifie ses rôles avec =rank avant de valider son test.');
    return await require('../commandes/rank').execute(adapter(i,member,actor,'rank',{categorie:'grade',action:'add',role:'confirme',note:'Validation de la période de test : '+reason}));

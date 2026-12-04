@@ -31,11 +31,6 @@ function isProtectedUser(userId, action = "") {
         (action === "derank" && SECURITY.derankProtectedUserIds.includes(id));
 }
 
-// Vrai si la cible est protégée contre cette action, sauf quand c'est le propriétaire qui agit.
-function isProtectedFrom(actorId, targetId, action = "") {
-    return String(actorId) !== OWNER_ID && isProtectedUser(targetId, action);
-}
-
 function findProtectedTarget(options, action = "") {
     if (!Array.isArray(options)) return null;
     for (const option of options) {
@@ -59,7 +54,7 @@ async function blockProtectedInteraction(interaction, action = interaction.comma
     return true;
 }
 
-module.exports = { OWNER_ID, MEMBER_COMMANDS, RECRUITER_COMMANDS, hasBypass, hasAccessPermission, isProtectedUser, isProtectedFrom, findProtectedTarget, blockProtectedInteraction };
+module.exports = { OWNER_ID, MEMBER_COMMANDS, RECRUITER_COMMANDS, hasBypass, hasAccessPermission, isProtectedUser, findProtectedTarget, blockProtectedInteraction };
 
 // Restriction commune à toutes les commandes slash ; ne bloque pas les panels publics.
 async function blockUnauthorizedSlash(interaction) {

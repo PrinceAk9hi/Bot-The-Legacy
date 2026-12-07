@@ -631,6 +631,7 @@ require("./systems/soundboard")(client);
 require("./systems/radio")(client);
 require("./systems/accessControls")(client);
 require("./systems/entryVerification")(client);
+require("./systems/aetheriaVerifies")(client);
 require("./systems/prefixCommands")(client);
 require("./systems/soulActivity")(client);
 require("./systems/managementApplications")(client);

@@ -6,6 +6,18 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 122 — Qui est en jeu, présence aux réunions, avis sur les tickets, bilan du mois
+
+- =enjeu : membres de la famille connectés à Roblox (comptes de la vérification) : sur SchoolRP, dans un autre jeu, en ligne.
+- Présence aux réunions : MP à chaque membre de la famille dès la programmation (Je serai là / Absent / Peut-être,
+  modifiable jusqu'au début ; 10 MP par minute). Comptes, absents et peut-être sur la fiche du journal de la direction.
+- Avis sur les tickets : à la fermeture, l'auteur note la prise en charge de 1 à 5 étoiles en MP. Moyennes par membre
+  de l'équipe chaque lundi à 9 h dans le journal ; =avis [jours] à la demande (Direction, responsables).
+- Bilan du mois : le 1er à 10 h dans 1561157222032212059 : recrues, rankups, animations, Recrutement IG, jackpots,
+  podium des plus actifs.
+- Ajoutés : `systems/qgPresence.js`, `systems/qgMeetingRsvp.js`, `systems/qgTicketRating.js`, `systems/qgMonthlyRecap.js`.
+  Modifiés : `systems/qgServer.js`, `systems/qgDirectionJournal.js`, `systems/qgHelp.js`, tests.
+
 ## 121 — Rôle Absent retiré à la fin de l'absence
 
 - La synchronisation du rôle Absent (chaque minute) ne regardait que les membres en mémoire et s'arrêtait à la première

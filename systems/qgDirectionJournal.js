@@ -51,7 +51,9 @@ function meetingPayloads(r){
   `🗓️ <t:${Math.floor(r.start/1000)}:F> · ${r.duration} minutes`,
   `${r.approvedBy?`✅ Validée par <@${r.approvedBy}>`:''}${r.authorId?` · Programmée par <@${r.authorId}>`:''}`,
   r.status&&`**Statut :** ${STATUS[r.status]||r.status}`,
-  `📝 ${notes} note${notes>1?'s':''} · ⚖️ ${decisions} décision${decisions>1?'s':''}`].filter(Boolean).join('\n');
+  `📝 ${notes} note${notes>1?'s':''} · ⚖️ ${decisions} décision${decisions>1?'s':''}`,
+  // Réponses des membres au MP de présence (systems/qgMeetingRsvp).
+  require('./qgMeetingRsvp').summary(r)].filter(Boolean).join('\n');
  const blocks=ids.map(id=>{
   const n=r.notes?.[id],d=r.actions?.[id],res=r.results?.[id];
   const out=[`<@${id}>`];

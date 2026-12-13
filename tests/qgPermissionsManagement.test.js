@@ -510,3 +510,63 @@ test('rôle Absent : retiré à la fin de l’absence, même pour un membre pas 
  assert.deepEqual(removed.sort(),['fini','oublie']);assert.deepEqual(added,['encours']);
  assert.equal(a.state().schoolAbsences.fini.status,'ended');
 });
+
+test('=enjeu : présences Roblox (jeton CSRF), SchoolRP en tête, autres jeux, en ligne',async()=>{
+ const pr=require('../systems/qgPresence');
+ const calls=[];const http=async(url,o)=>{calls.push(o.headers['x-csrf-token']||null);if(!o.headers['x-csrf-token']&&process.env.ROBLOX_COOKIE)return{status:403,ok:false,headers:{get:()=>'tok'}};
+  return{ok:true,status:200,json:async()=>({userPresences:[{userId:1,userPresenceType:2,lastLocation:'School RP 🏫'},{userId:2,userPresenceType:2,lastLocation:'Brookhaven'},{userId:3,userPresenceType:1},{userId:4,userPresenceType:0}]})};};
+ const old=process.env.ROBLOX_COOKIE;process.env.ROBLOX_COOKIE='c';
+ try{const list=await pr._test.presences(['1','2','3','4'],http);assert.equal(list.length,4);assert.deepEqual(calls,[null,'tok']);
+  const members=new Map([['a',{}],['b',{}],['c',{}]]);
+  const g=pr._test.group(list.map((p,n)=>({...p,discordId:['a','b','c','d'][n]})),members);
+  assert.deepEqual(g,{school:['<@a>'],game:['<@b> · Brookhaven'],online:['<@c>']});
+  assert.match(pr._test.payload(g).toJSON().description,/🏫 Sur SchoolRP \(1\)\*\*\n<@a>/);}
+ finally{if(old===undefined)delete process.env.ROBLOX_COOKIE;else process.env.ROBLOX_COOKIE=old;}
+});
+
+test('présence aux réunions : MP aux membres, réponse modifiable, résumé sur la fiche du journal',async()=>{
+ const rsvp=require('../systems/qgMeetingRsvp'),now=Date.now();
+ a.save(s=>{s.schoolRoles={test:'rt'};s.schoolMeetings={m1:{id:'m1',name:'Réunion mensuelle',eventId:'ev',status:'waiting',start:now+2*86400000,duration:60}};});
+ const sent=[];const m=id=>({id,user:{bot:false},roles:{cache:new Map([['1561363081018474626',{}]])},send:async p=>sent.push([id,p])});
+ const members=new Collection([['a',m('a')],['b',m('b')],['c',m('c')]]);
+ const guild={id:config.guildId,members:{cache:members,fetch:async()=>members}};
+ assert.equal(await rsvp.tick(guild,{now}),3);assert.equal(await rsvp.tick(guild,{now}),0,'une seule fois par membre');
+ assert.deepEqual(sent[0][1].components[0].toJSON().components.map(c=>c.custom_id),['qgmr:m1:yes','qgmr:m1:no','qgmr:m1:maybe']);
+ const updates=[];const click=(user,ans)=>rsvp.handle({customId:`qgmr:m1:${ans}`,user:{id:user},client:{guilds:{cache:new Map()}},update:async p=>updates.push(p),reply:async()=>{}});
+ await click('a','yes');await click('b','no');await click('b','maybe');
+ assert.match(updates.at(-1).embeds[0].data.description,/Ta réponse : \*\*❔ Peut-être\*\*/);
+ const sum=rsvp.summary(require('../systems/qgMeetings').get('m1'));
+ assert.match(sum,/✅ 1 · ❔ 1 · ❌ 0 · sans réponse 1/);assert.match(sum,/❔ Peut-être : <@b>/);
+ const sheet=require('../systems/qgDirectionJournal')._test.meetingPayloads(require('../systems/qgMeetings').get('m1'))[0].embeds[0].data.description;
+ assert.match(sheet,/📋 Présence/);
+});
+
+test('avis sur les tickets : MP à la fermeture, note 1 à 5 une fois, moyennes par membre de l’équipe',async()=>{
+ const tr=require('../systems/qgTicketRating'),now=Date.now();
+ a.save(s=>{s.schoolTicketRatings={};});
+ const dms=[];const client={users:{fetch:async()=>({send:async p=>{dms.push(p);return{};}})}};
+ assert.equal(await tr.request(client,'t1',{ownerId:'u1',claimedBy:'s1',type:'questions',label:'Questions/Aide'},{now}),true);
+ await tr.request(client,'t2',{ownerId:'u2',claimedBy:'s1'},{now});await tr.request(client,'t3',{ownerId:'u3',claimedBy:'s2'},{now});
+ assert.match(dms[0].embeds[0].data.description,/Questions\/Aide[\s\S]*<@s1>/);assert.equal(dms[0].components[0].toJSON().components.length,5);
+ const ups=[];const rate=(id,user,n)=>tr.handle({customId:`qgtr:${id}:${n}`,user:{id:user},update:async p=>ups.push(p),reply:async p=>ups.push(p)});
+ await rate('t1','u1',5);await rate('t2','u2',3);await rate('t3','u3',2);await rate('t1','u1',1);
+ assert.equal(a.state().schoolTicketRatings.t1.rating,5,'note définitive');
+ await rate('t1','intrus',4);assert.match(ups.at(-1).content,/plus disponible/);
+ const rep=tr.report(7,now+1000).toJSON().description;
+ assert.match(rep,/Moyenne générale : \*\*3\.3\/5\*\*/);assert.match(rep,/<@s1> — \*\*4\.0\/5\*\*[\s\S]*<@s2> — \*\*2\.0\/5\*\*/);
+});
+
+test('bilan du mois : le 1er à 10 h, recrues, rankups, plus actifs, animations, Recrutement IG, une fois',async()=>{
+ const mr=require('../systems/qgMonthlyRecap'),now=Date.UTC(2027,0,1,10);// 1er janvier, 11 h à Paris
+ const range=mr._test.previousMonth(now);assert.equal(range.label,'décembre 2026');assert.equal(range.prefix,'2026-12');
+ a.save(s=>{delete s.schoolMonthlyRecap;s.schoolFamilyMembership={r1:{joinedAt:Date.UTC(2026,11,5)},old:{joinedAt:Date.UTC(2026,10,5)}};
+  s.schoolAdminHistory=[{action:'rankup',result:'success',at:Date.UTC(2026,11,10)},{action:'meeting.rankup',result:'success',at:Date.UTC(2026,11,11)},{action:'rankup',result:'failed',at:Date.UTC(2026,11,12)}];
+  s.schoolDailyActivity={top:{'2026-12-03':{messages:10,voiceMs:600000}},low:{'2026-12-04':{messages:1,voiceMs:0}},avant:{'2026-11-30':{messages:99,voiceMs:0}}};
+  s.schoolAnimations={events:{e:{startAt:Date.UTC(2026,11,20),status:'Terminée',participants:['x','y']},c:{startAt:Date.UTC(2026,11,21),status:'Annulée'}}};
+  s.schoolIgRecruits={k:{at:Date.UTC(2026,11,2),acceptedAt:Date.UTC(2026,11,9)}};});
+ const sent=[];const guild={id:config.guildId,channels:{fetch:async()=>({send:async p=>sent.push(p)})}};
+ assert.equal(await mr.tick(guild,{now}),true);assert.equal(await mr.tick(guild,{now:now+3600000}),false);
+ const d=sent[0].embeds[0].data;assert.equal(d.title,'📊 Bilan de décembre 2026');
+ for(const x of ['**1** nouvelle recrue : <@r1>','**2** rankups','**1** animation · 2 inscriptions','**1** joueur abordé · **1** accepté','🥇 <@top> — 30 pts','🥈 <@low> — 2 pts'])assert.ok(d.description.includes(x),x);
+ assert.ok(!d.description.includes('<@avant>'));
+});

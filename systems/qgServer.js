@@ -370,7 +370,7 @@ async function interaction(i){
    const body=await transcript(i.channel);
    const archived=await log(i.guild,'Archive du ticket',`Auteur : <@${t.ownerId}> (${t.ownerId})\nFermé par : <@${i.user.id}>\nSalon : ${i.channel.name}`, [new AttachmentBuilder(body,{name:`ticket-${i.channelId}.txt`})]);
    if(t.type==='casino'&&!archived)throw Error('Archive non enregistrée : le ticket casino reste ouvert. Vérifie le salon des logs.');
-   await i.editReply('✅ Archive enregistrée. Fermeture du ticket.');await i.channel.delete('Ticket QG archivé');store(s=>{delete s.tickets[i.channelId];});
+   await i.editReply('✅ Archive enregistrée. Fermeture du ticket.');require('./qgTicketRating').request(i.client,i.channelId,{...t,label:ticketTypes[t.type]?.label}).catch(()=>{});await i.channel.delete('Ticket QG archivé');store(s=>{delete s.tickets[i.channelId];});
   }
  });
 }
@@ -426,6 +426,8 @@ async function message(m){
  if(await require('./qgDiagnostic').command(m))return;
  if(await require('./qgCasinoExtras').command(m))return;
  if(await require('./qgInactivity').command(m))return;
+ if(await require('./qgPresence').command(m))return;
+ if(await require('./qgTicketRating').command(m))return;
  if(await require('./qgBackup').command(m))return;
  if(await require('./qgSecurity').command(m))return;
  if(await require('./qgRecruitmentStats').command(m))return;
@@ -480,6 +482,8 @@ function register(client){
   return emit.call(this,event,...args);
  };
  // Aperçu d'annonce d'animation, validé en MP.
+ // Présence aux réunions et avis sur les tickets : boutons en MP.
+ client.on(Events.InteractionCreate,i=>{if(i.guildId)return;const mod=i.customId?.startsWith('qgmr:')?'./qgMeetingRsvp':i.customId?.startsWith('qgtr:')?'./qgTicketRating':null;if(mod)require(mod).handle(i).catch(async e=>{await(i.deferred||i.replied?i.followUp({content:'❌ '+e.message}):i.reply({content:'❌ '+e.message})).catch(report);});});
  client.on(Events.InteractionCreate,i=>{if(!i.guildId&&i.customId?.startsWith('qgan:'))require('./qgAnimations').newsHandle(i).catch(async e=>{await(i.deferred||i.replied?i.followUp({content:'❌ '+e.message}):i.reply({content:'❌ '+e.message})).catch(report);});});
  client.on(Events.InteractionCreate,i=>{if(!i.guildId&&i.customId?.startsWith('qgd:appeal'))require('./qgDiscipline').handle(i).catch(async e=>{await i.reply({content:e.message}).catch(report);});});
  client.on(Events.MessageCreate,m=>{if(!m.guildId)guarded(require('./qgSchoolApplications').directMessage,m);});
@@ -510,6 +514,9 @@ function register(client){
   setInterval(()=>guarded(require('./qgHelp').tick,guild),60000).unref();
   setInterval(()=>guarded(require('./qgIgRecruitment').tick,guild),60000).unref();
   setInterval(()=>guarded(require('./qgInactivity').tick,guild),5*60000).unref();
+  setInterval(()=>guarded(require('./qgMeetingRsvp').tick,guild),60000).unref();
+  setInterval(()=>guarded(require('./qgTicketRating').tick,guild),5*60000).unref();
+  setInterval(()=>guarded(require('./qgMonthlyRecap').tick,guild),5*60000).unref();
   setInterval(()=>guarded(require('./qgFoundation').tick,guild),60000).unref();
   setInterval(()=>guarded(require('./qgMemberMetrics').tick),60000).unref();
   // Mise à jour automatique à chaque démarrage : panneaux, rôles, effectifs, support, candidatures…

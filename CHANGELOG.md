@@ -6,6 +6,13 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 119 — Recrutement IG : rôles existants repris, doublons supprimés
+
+- Le rôle existant « … Recrutements IG » (au pluriel) n'était pas reconnu : le bot avait créé un doublon. Il reconnaît
+  maintenant « Recrutement(s) IG », « in game » et « en jeu », ne crée plus jamais ces rôles, et au démarrage déplace les
+  membres du doublon vers le vrai rôle puis supprime le doublon qu'il avait créé.
+- Modifiés : `systems/qgCommunityUpgrade.js`, tests.
+
 ## 118 — Casino : duels, jackpot commun, roi du casino de la semaine
 
 - =duel @membre mise : pile ou face entre deux joueurs (même mise, le gagnant prend tout) ; le membre défié accepte

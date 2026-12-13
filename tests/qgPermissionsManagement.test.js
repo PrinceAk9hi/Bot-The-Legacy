@@ -445,3 +445,19 @@ test('roi du casino : le lundi à 10 h, meilleur gain net de la semaine passée,
  assert.deepEqual(added,['w']);assert.deepEqual(removed,['old']);
  await extras.tick(guild,{now:monday+3600000});assert.equal(sent.length,2,'une seule fois par semaine');
 });
+
+test('Recrutement IG : rôle existant reconnu (pluriel compris), doublon du bot remplacé puis supprimé, jamais recréé',async()=>{
+ const up=require('../systems/qgCommunityUpgrade');
+ a.save(s=>{s.schoolRoles={igRecruitmentManagement:'dup'};});
+ const deleted=[],added=[];
+ const role=(id,name)=>({id,name,managed:false,delete:async()=>{deleted.push(id);roles.delete(id);}});
+ const roles=new Collection([['real',role('real','👮・Exécutant des Recrutements IG')],['dup',role('dup','🎮・Exécutant Recrutement IG')],['other',role('other','Exécutant des Recrutements')]]);
+ const holder={id:'m1',user:{bot:false},roles:{cache:new Map([['dup',{}]]),add:async r=>added.push(r.id)}};
+ const members=new Collection([['m1',holder]]);
+ const guild={roles:{cache:roles},members:{cache:members,fetch:async()=>members}};
+ await up.igRoles(guild);
+ assert.equal(a.state().schoolRoles.igRecruitmentManagement,'real');
+ assert.deepEqual(added,['real']);assert.deepEqual(deleted,['dup']);
+ // Responsable absent : rien n'est créé.
+ assert.equal(a.state().schoolRoles.igRecruitmentLead,undefined);
+});

@@ -5,6 +5,23 @@ const familyKeys=['test','confirmed','expert','senior','prestigious'];
 const excluded='1561157108307861574';
 function family(member){const r=a.state().schoolRoles||{};return familyKeys.some(k=>r[k]&&r[k]!==excluded&&member.roles.cache.has(r[k]));}
 const normalize=s=>String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^i(?=gestion|responsable|attente|membre|prison)/,'');
+const IG_DUPLICATES={igRecruitmentManagement:'🎮・Exécutant Recrutement IG',igRecruitmentLead:'🎮・Responsable Recrutement IG'};
+async function igRoles(guild){
+ const ig=n=>/recrutements?(ig|ingame|enjeu)/.test(n);
+ for(const [key,lead] of [['igRecruitmentManagement',false],['igRecruitmentLead',true]]){
+  const dup=r=>r.name===IG_DUPLICATES[key];
+  const real=guild.roles.cache.filter(r=>!r.managed&&!dup(r)&&ig(normalize(r.name))&&normalize(r.name).includes('responsable')===lead);
+  if(real.size>1)throw Error(`Plusieurs rôles possibles pour ${lead?'le responsable':'l’exécutant'} Recrutement IG : association manuelle nécessaire.`);
+  const role=real.first();
+  if(!role)continue;
+  a.save(s=>{s.schoolRoles||={};s.schoolRoles[key]=role.id;});
+  for(const copy of guild.roles.cache.filter(r=>!r.managed&&dup(r)).values()){
+   const members=await require('../utils/qgMembers')(guild).catch(()=>guild.members.cache);
+   for(const m of members.values())if(m.roles.cache.has(copy.id)&&!m.roles.cache.has(role.id))await m.roles.add(role,'Rôle Recrutement IG existant (doublon supprimé)').catch(()=>{});
+   await copy.delete('Doublon du rôle Recrutement IG créé par erreur').catch(e=>console.error('Doublon Recrutement IG :',e.code||e.message));
+  }
+ }
+}
 async function discover(guild){
  await guild.roles.fetch();
  a.save(s=>{s.schoolRoles||={};s.schoolRoles.managementAccess='1562188199072374854';s.schoolRoles.responsibleAccess='1562188485010657341';s.schoolRoles.outsideQG=excluded;});
@@ -14,15 +31,9 @@ async function discover(guild){
   if(!role)role=await guild.roles.create({name:'🎭・'+label,color:0xffffff,permissions:[],reason:'Gestion RP QG demandée'});
   a.save(s=>{s.schoolRoles[key]=role.id;});
  }
- // Pôle Recrutement IG (en jeu) : exécutant et responsable.
- const ig=n=>/recrutementig|recrutementingame|recrutementenjeu/.test(n);
- for(const [key,lead,name] of [['igRecruitmentManagement',false,'🎮・Exécutant Recrutement IG'],['igRecruitmentLead',true,'🎮・Responsable Recrutement IG']]){
-  if(guild.roles.cache.has(a.state().schoolRoles?.[key]))continue;
-  const matches=guild.roles.cache.filter(r=>!r.managed&&ig(normalize(r.name))&&normalize(r.name).includes('responsable')===lead);
-  if(matches.size>1)throw Error(`Plusieurs rôles ${name} : association manuelle nécessaire.`);
-  const role=matches.first()||await guild.roles.create({name,color:0xffffff,permissions:[],reason:'Pôle Recrutement IG'});
-  a.save(s=>{s.schoolRoles[key]=role.id;});
- }
+ // Pôle Recrutement IG (en jeu) : les rôles existants du serveur (« Recrutement(s) IG », « in game », « en jeu »).
+ // Le bot ne crée jamais ces rôles. Doublons qu'il avait créés par erreur : membres déplacés vers le vrai rôle, puis supprimés.
+ await igRoles(guild);
  for(const [key,label] of [['interviewWaiting','Attente entretien'],['recruitmentRefused','Membre refusé'],['rpPrison','Prison']]){
   if(guild.roles.cache.has(a.state().schoolRoles?.[key]))continue;
   const matches=guild.roles.cache.filter(r=>!r.managed&&normalize(r.name)===normalize(label));
@@ -227,4 +238,4 @@ async function execute(i){
  const missing=optional.filter(k=>!a.state().schoolRoles?.[k]);
  return i.editReply({embeds:[embed('QG actualisé',`Gestion RP disponible, panel des gestions actualisé, effectifs et niveaux mis à jour.\n${missing.length?'Séparateurs non retrouvés : '+missing.join(', ')+'. Associe tes rôles existants avec /sync associer-separateur.':'Séparateurs existants associés.'}\nLes dates historiques absentes restent indiquées comme inconnues.`)],allowedMentions:{parse:[]}});
 }
-module.exports={arrival,leadRoles,execute,discover,recordVerification,recruited,memberChanged,roster,tick,family,announce,recruitPayload,fullRoster,badgeMap,_test:{rosterPage,rosterPages,fullRoster,roleEmoji}};
+module.exports={igRoles,arrival,leadRoles,execute,discover,recordVerification,recruited,memberChanged,roster,tick,family,announce,recruitPayload,fullRoster,badgeMap,_test:{rosterPage,rosterPages,fullRoster,roleEmoji}};

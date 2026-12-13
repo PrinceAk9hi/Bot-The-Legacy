@@ -6,6 +6,11 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 129 — Émoji du panel SchoolRP
+
+- Titre du panel SchoolRP avec l'émoji :announcement: du serveur (🏫 s'il est introuvable).
+- Modifiés : `systems/qgPresence.js`, tests.
+
 ## 128 — Panel SchoolRP réservé à la famille
 
 - Le panel SchoolRP, le rôle XP x2 et le temps de jeu ne concernent plus que les membres de la famille.

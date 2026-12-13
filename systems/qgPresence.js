@@ -85,9 +85,11 @@ function credit(ids,ms,now=Date.now()){
  const day=require('./qgMemberMetrics').day(now);
  a.save(s=>{s.schoolDailyActivity||={};for(const id of ids){const d=s.schoolDailyActivity[id]||={};const r=d[day]||={voiceMs:0,messages:0};r.gameMs=(r.gameMs||0)+ms;}});
 }
-function panelPayload(players,now=Date.now()){
+// Émoji :announcement: du serveur pour le titre du panel, sinon 🏫.
+function gameEmoji(guild){const x=[...(guild?.emojis?.cache?.values?.()||[])].find(e=>e.name?.toLowerCase()==='announcement'&&e.available!==false);return x?`<${x.animated?'a':''}:${x.name}:${x.id}>`:'🏫';}
+function panelPayload(players,now=Date.now(),emoji='🏫'){
  const lines=players.map(p=>`<@${p.discordId}>${p.robloxName?` · \`${p.robloxName}\``:''} · depuis <t:${Math.floor(p.since/1000)}:R>`);
- return{embeds:[new EmbedBuilder().setColor(players.length?0x2ecc71:0x95a5a6).setTitle(`🏫 En jeu sur SchoolRP · ${players.length}`)
+ return{embeds:[new EmbedBuilder().setColor(players.length?0x2ecc71:0x95a5a6).setTitle(`${emoji} En jeu sur SchoolRP · ${players.length}`)
   .setDescription(`${lines.join('\n')||'Aucun membre en jeu'}\n\n-# <@&${ROLE}> : XP x2 tant que tu es en jeu · mis à jour <t:${Math.floor(now/1000)}:R>`.slice(0,4000)).setFooter(require('../utils/qgBrand').footer())],allowedMentions:{parse:[]}};
 }
 let last=0;
@@ -126,9 +128,9 @@ async function roles(guild,members,playing){
 }
 async function panel(guild,players,now){
  const ch=await guild.channels.fetch(PANEL_CHANNEL).catch(e=>{console.error('Panel SchoolRP : salon inaccessible',e.code||e.message);return null;});if(!ch?.isTextBased?.())return;
- const p=panelPayload(players,now),rec=a.state().schoolRpPresence||{};
+ const p=panelPayload(players,now,gameEmoji(guild)),rec=a.state().schoolRpPresence||{};
  let msg=rec.messageId?await ch.messages.fetch(rec.messageId).catch(()=>null):null;
  if(msg)await msg.edit(p);else msg=await ch.send(p);
  a.save(x=>{(x.schoolRpPresence||={}).messageId=msg.id;});
 }
-module.exports={command,tick,PANEL_CHANNEL,_test:{resolveGame,isSchool,presences,group,payload,panelPayload,credit,onSchool,reset:()=>{last=0;}}};
+module.exports={command,tick,PANEL_CHANNEL,_test:{gameEmoji,resolveGame,isSchool,presences,group,payload,panelPayload,credit,onSchool,reset:()=>{last=0;}}};

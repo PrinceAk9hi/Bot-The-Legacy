@@ -650,3 +650,10 @@ test('panel SchoolRP : uniquement les membres de la famille',async()=>{
  try{const res=await pr.tick(guild,{now,http});assert.deepEqual(res.map(p=>p.discordId),['fam']);}finally{if(old!==undefined)process.env.ROBLOX_COOKIE=old;}
  assert.deepEqual(asked,[1]);assert.doesNotMatch(posts[0].embeds[0].data.description,/<@ext>/);
 });
+
+test('panel SchoolRP : émoji :announcement: du serveur dans le titre',()=>{
+ const pr=require('../systems/qgPresence');
+ assert.equal(pr._test.gameEmoji({emojis:{cache:new Map([['9',{id:'9',name:'announcement',animated:false}]])}}),'<:announcement:9>');
+ assert.equal(pr._test.gameEmoji({emojis:{cache:new Map()}}),'🏫');
+ assert.match(pr._test.panelPayload([],Date.now(),'<:announcement:9>').embeds[0].data.title,/^<:announcement:9> En jeu sur SchoolRP · 0$/);
+});

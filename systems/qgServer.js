@@ -425,6 +425,7 @@ async function message(m){
  if(await require('./qgIgRecruitment').command(m))return;
  if(await require('./qgDiagnostic').command(m))return;
  if(await require('./qgCasinoExtras').command(m))return;
+ if(await require('./qgInactivity').command(m))return;
  if(await require('./qgBackup').command(m))return;
  if(await require('./qgSecurity').command(m))return;
  if(await require('./qgRecruitmentStats').command(m))return;
@@ -508,6 +509,7 @@ function register(client){
   // Le centre de commandement est remplacé par le panel d'aide (même salon).
   setInterval(()=>guarded(require('./qgHelp').tick,guild),60000).unref();
   setInterval(()=>guarded(require('./qgIgRecruitment').tick,guild),60000).unref();
+  setInterval(()=>guarded(require('./qgInactivity').tick,guild),5*60000).unref();
   setInterval(()=>guarded(require('./qgFoundation').tick,guild),60000).unref();
   setInterval(()=>guarded(require('./qgMemberMetrics').tick),60000).unref();
   // Mise à jour automatique à chaque démarrage : panneaux, rôles, effectifs, support, candidatures…

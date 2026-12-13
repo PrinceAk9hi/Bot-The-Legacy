@@ -30,6 +30,7 @@ const PREFIX=[
   ['=duel @membre mise','Défi au casino à pile ou face : le gagnant prend tout.'],
   ['=jackpot','Cagnotte commune du casino (trois 7 aux machines à sous).'],
   ['=casino semaine','Classement de la semaine du casino (le premier devient Roi du casino).'],
+  ['=inactifs [jours]','Membres de la famille sans message ni vocal depuis X jours (Direction, responsables).'],
   ['=diagnostic','Vérifie les permissions, rôles et salons dont le bot a besoin (Direction).'],
   ['=statsrecrutement [jours]','Statistiques de recrutement (7 jours par défaut).'],
   ['=sauvegarde','Sauvegarde immédiate des données du bot (Direction).'],

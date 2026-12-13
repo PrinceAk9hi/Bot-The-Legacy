@@ -6,6 +6,14 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 120 — Suivi d'inactivité
+
+- Membres de la famille sans message ni présence en vocal depuis 7 jours (config.inactivityDays) : alerte chaque jour à
+  partir de 18 h dans le journal de la direction, une seule fois par période d'inactivité (nouvelle alerte s'ils
+  reprennent puis s'arrêtent à nouveau). Absences déclarées non signalées.
+- =inactifs [jours] (Direction et responsables) : liste complète, avec grade, dernière activité et absences à part.
+- Ajouté : `systems/qgInactivity.js`. Modifiés : `systems/qgServer.js`, `systems/qgHelp.js`, tests.
+
 ## 119 — Recrutement IG : rôles existants repris, doublons supprimés
 
 - Le rôle existant « … Recrutements IG » (au pluriel) n'était pas reconnu : le bot avait créé un doublon. Il reconnaît

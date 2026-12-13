@@ -472,3 +472,26 @@ test('Recrutement IG : identifiants des rôles donnés par la direction, doublon
  assert.equal(a.state().schoolRoles.igRecruitmentManagement,'1579281810658173143');assert.equal(a.state().schoolRoles.igRecruitmentLead,'1579281923505913936');
  assert.deepEqual(deleted.sort(),['dupE','dupR']);
 });
+
+test('inactivité : ni message ni vocal depuis 7 jours, absences exclues, alerte une fois par période',async()=>{
+ const ina=require('../systems/qgInactivity');
+ const now=Date.UTC(2026,11,20,18);// 19 h à Paris
+ const day=k=>({[k]:{messages:1,voiceMs:0}});
+ a.save(s=>{s.schoolRoles={test:'rt'};s.schoolActivityStartedAt=Date.UTC(2026,10,1);
+  s.schoolDailyActivity={actif:day('2026-12-19'),dormeur:day('2026-12-05'),absent:day('2026-12-01'),vocal:{'2026-12-06':{messages:0,voiceMs:60000}}};
+  s.schoolAbsences={x:{memberId:'absent',status:'active',start:Date.UTC(2026,11,1),end:Date.UTC(2026,11,30)}};
+  delete s.schoolInactivityReport;delete s.schoolInactivity;});
+ const m=id=>({id,user:{bot:false},roles:{cache:new Map([['rt',{}],['1561363081018474626',{}]])}});
+ const members=new Collection(['actif','dormeur','absent','vocal','nouveau'].map(id=>[id,m(id)]));
+ const all=ina.list(members,{now});
+ assert.deepEqual(all.map(x=>[x.id,x.days,x.absent]),[['nouveau',49,false],['absent',19,true],['dormeur',15,false],['vocal',14,false]]);
+ const sent=[];const guild={id:config.guildId,members:{cache:members,fetch:async()=>members},channels:{fetch:async()=>({send:async p=>sent.push(p)})}};
+ assert.equal(await ina.tick(guild,{now}),3);
+ const text=sent[0].embeds[0].data.description;assert.match(text,/<@dormeur> · Membre Test · \*\*15 j\*\*/);assert.ok(!text.includes('<@absent>'));assert.ok(!text.includes('<@actif>'));
+ // Le lendemain : déjà signalés, pas de nouvelle alerte.
+ assert.equal(await ina.tick(guild,{now:now+86400000}),0);
+ // Reprise puis nouvelle inactivité : signalé à nouveau.
+ a.save(s=>{s.schoolDailyActivity.dormeur={'2026-12-21':{messages:2,voiceMs:0}};});
+ // 9 jours plus tard : dormeur (nouvelle période) et actif (inactif depuis le 19) sont signalés.
+ assert.equal(await ina.tick(guild,{now:now+9*86400000}),2);assert.match(sent.at(-1).embeds[0].data.description,/<@dormeur>[sS]*|<@actif>/);
+});

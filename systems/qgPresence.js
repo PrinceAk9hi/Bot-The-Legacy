@@ -1,6 +1,6 @@
 // =enjeu : membres de la famille connectés à Roblox en ce moment (compte Roblox de leur vérification), SchoolRP en tête.
 // Présences lues sur l'API Roblox (avec le cookie du bot s'il est configuré, pour voir le jeu en cours).
-// Toutes les 3 minutes : panel en direct des membres du serveur connectés à SchoolRP (salon 1581474135530279032), et
+// Toutes les 3 minutes : panel en direct des membres de la famille connectés à SchoolRP (salon 1581474135530279032), et
 // le temps passé sur SchoolRP compte comme activité (suivi d'inactivité).
 const {EmbedBuilder}=require('discord.js');
 const a=require('../utils/qgAdmin'),config=require('../config/qg');
@@ -96,7 +96,9 @@ async function tick(guild,{now=Date.now(),http=fetch}={}){
  const elapsed=last?Math.min(now-last,2*POLL):0;last=now;
  await resolveGame(http).catch(()=>{});
  const s=a.state(),members=await require('../utils/qgMembers')(guild);
- const links=[...members.values()].filter(x=>!x.user?.bot).map(x=>[x.id,robloxOf(x.id,s)]).filter(([,r])=>r);
+ // Uniquement les membres de la famille (panel, rôle XP x2, activité).
+ const family=x=>{try{return require('./qgWeeklyReport').family(x);}catch{return false;}};
+ const links=[...members.values()].filter(x=>!x.user?.bot&&family(x)).map(x=>[x.id,robloxOf(x.id,s)]).filter(([,r])=>r);
  const byRoblox=new Map(links.map(([d,r])=>[r,d]));presences.cookieRefused=false;
  let note='',list=[];
  try{list=links.length?await presences(links.map(([,r])=>r),http):[];}catch(e){note=e.message;}

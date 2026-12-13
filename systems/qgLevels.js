@@ -15,19 +15,21 @@ function migrate(){update('qgXp',all=>{for(const p of Object.values(all))if(p&&t
 const day=now=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
 const locks=new Map();let voiceAt=0,voiceBusy=false;const voicePrevious=new Map();
 const serial=(id,fn)=>{const next=(locks.get(id)||Promise.resolve()).catch(()=>{}).then(fn);locks.set(id,next);next.finally(()=>{if(locks.get(id)===next)locks.delete(id);}).catch(()=>{});return next;};
-function award(id,source,now,hash,{stream=false}={}){
- let gained=0;
+// Rôle « en jeu sur SchoolRP » (systems/qgPresence) : XP doublée, plafonds du jour doublés aussi.
+const DOUBLE_XP_ROLE='1581477473361723462',boost=member=>member?.roles?.cache?.has?.(DOUBLE_XP_ROLE)?2:1;
+function award(id,source,now,hash,{stream=false,multiplier=1}={}){
+ let gained=0;const k=multiplier>1?multiplier:1;
  update('qgXp',all=>{
   const p=all[id]||={xp:0,day:day(now),messageDaily:0,voiceDaily:0,recent:[],progressionVersion:3};
   upgrade(p);
   if(p.day!==day(now)){p.day=day(now);p.messageDaily=0;p.voiceDaily=0;}
   if(source==='message'){
    if(now-(p.lastMessage||0)<MESSAGE_COOLDOWN||p.recent.some(x=>x.hash===hash&&now-x.at<3600000))return;
-   gained=Math.min(MESSAGE_XP,DAILY_CAP-p.messageDaily);if(gained<=0)return;
+   gained=Math.min(MESSAGE_XP*k,DAILY_CAP*k-p.messageDaily);if(gained<=0)return;
    p.lastMessage=now;p.messageDaily+=gained;p.recent=[...p.recent,{hash,at:now}].slice(-20);
   }else{
    if(now-(p.lastVoice||0)<110000)return;
-   gained=Math.min(VOICE_XP+(stream?STREAM_BONUS:0),VOICE_CAP-p.voiceDaily);if(gained<=0)return;p.voiceDaily+=gained;p.lastVoice=now;
+   gained=Math.min((VOICE_XP+(stream?STREAM_BONUS:0))*k,VOICE_CAP*k-p.voiceDaily);if(gained<=0)return;p.voiceDaily+=gained;p.lastVoice=now;
   }
   p.xp+=gained;p.updatedAt=now;
  });return gained;
@@ -60,7 +62,7 @@ async function message(m,state){
  const eligibleChannels=[state.channels?.chat,state.channels?.media,state.channels?.introductions,state.channels?.gaming,state.schoolChannels?.communityChat,state.schoolChannels?.communityMedia,state.schoolChannels?.familyChat,state.schoolChannels?.familyMedia].filter(Boolean);
  if(m.content.startsWith('=')||text.length<10||text.split(' ').filter(w=>/[\p{L}\p{N}]/u.test(w)).length<2||new Set(text.replace(/\s/g,'')).size<5||!eligibleChannels.includes(m.channelId))return;
  const hash=createHash('sha256').update(text).digest('hex');
- await serial(m.author.id,async()=>{award(m.author.id,'message',Date.now(),hash);await sync(m.member,state);});
+ await serial(m.author.id,async()=>{award(m.author.id,'message',Date.now(),hash,{multiplier:boost(m.member)});await sync(m.member,state);});
 }
 async function voice(guild,state,now=Date.now()){
  if(guild.id!==config.guildId||voiceBusy)return;voiceBusy=true;
@@ -72,7 +74,7 @@ async function voice(guild,state,now=Date.now()){
    if(!v.channelId||!voiceParents.includes(v.channel?.parentId)||creators.includes(v.channelId)||v.mute||v.deaf||v.suppress||!eligible(v.member,state))continue;
    const group=groups.get(v.channelId)||[];group.push(v.member);groups.set(v.channelId,group);
   }
-  for(const [channelId,group] of groups)if(group.length>=2)for(const member of group){voicePrevious.set(member.id,channelId);if(validInterval&&group.filter(m=>previous.get(m.id)===channelId).length>=2&&previous.get(member.id)===channelId)await serial(member.id,async()=>{award(member.id,'voice',now,null,{stream:!!(member.voice?.streaming||member.voice?.selfVideo)});await sync(member,state);});}
+  for(const [channelId,group] of groups)if(group.length>=2)for(const member of group){voicePrevious.set(member.id,channelId);if(validInterval&&group.filter(m=>previous.get(m.id)===channelId).length>=2&&previous.get(member.id)===channelId)await serial(member.id,async()=>{award(member.id,'voice',now,null,{stream:!!(member.voice?.streaming||member.voice?.selfVideo),multiplier:boost(member)});await sync(member,state);});}
  }finally{voiceBusy=false;}
 }
 async function command(m,state){
@@ -101,4 +103,4 @@ async function command(m,state){
 }
 const panel=()=>({embeds:[layout.embed('🏆 Progression et niveaux',
 'Les niveaux récompensent une participation régulière, sans donner de permissions de modération.\n\n**Messages** : 20 XP, au maximum une fois toutes les 45 secondes, dans le chat, les médias, les présentations ou la recherche de joueurs. 10 caractères et 2 mots minimum ; commandes, liens seuls et répétitions ne rapportent rien. Plafond : **500 XP par jour**.\n\n**Vocal** : 15 XP toutes les 2 minutes dans les vocaux communautaires, micro et son activés (ni muet ni en sourdine), avec au moins un autre membre vérifié. **+10 XP** en partageant ton écran ou ta caméra. Pas d’XP en attente aide, dans le créateur de vocal, en solo ou pendant une interruption du bot. Plafond : **800 XP par jour**.\n\n**Progression** : les premiers niveaux arrivent vite, les suivants demandent de plus en plus d’activité. Niveau 1 : 40 XP (2 messages) ; niveau 5 : 650 XP ; niveau 10 : 2 600 XP ; niveau 20 : 11 600 XP ; niveau 50 : 101 000 XP ; niveau 100 : 602 000 XP.\n\nRôles aux niveaux **5, 10, 20, 35, 50, 75 et 100** : seul ton meilleur palier est conservé.\n\n`=niveau` ou `=niveau @membre` • `=classement` • `/classement` (niveaux, vocal ou messages)\nRemise à zéro des plafonds à minuit, heure de Paris.')],allowedMentions:{parse:[]}});
-module.exports={VOICE_XP,STREAM_BONUS,VOICE_CAP,migrate,resetVoice:id=>voicePrevious.delete(id),message,voice,command,panel,level,threshold,award,eligible};
+module.exports={DOUBLE_XP_ROLE,VOICE_XP,STREAM_BONUS,VOICE_CAP,migrate,resetVoice:id=>voicePrevious.delete(id),message,voice,command,panel,level,threshold,award,eligible};

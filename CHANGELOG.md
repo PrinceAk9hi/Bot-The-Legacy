@@ -6,6 +6,13 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 126 — Rôle en jeu SchoolRP et XP x2
+
+- Panel du salon 1581474135530279032 simplifié : « Aucun membre en jeu » ou la liste des joueurs (problèmes dans les journaux).
+- Rôle 1581477473361723462 donné aux membres sur SchoolRP, retiré dès qu'ils quittent le jeu (vérifié toutes les 3 minutes).
+- Ce rôle double l'XP des messages et du vocal ; les plafonds du jour sont doublés aussi.
+- Modifiés : `systems/qgPresence.js`, `systems/qgLevels.js`, tests.
+
 ## 125 — Panel SchoolRP toujours publié
 
 - Le panel ne s'affichait pas quand aucun compte Roblox n'était lié ou quand l'appel à Roblox échouait. Il est

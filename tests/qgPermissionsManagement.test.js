@@ -611,7 +611,22 @@ test('panel SchoolRP publié même si le cookie est refusé ou si personne n’a
  const posts=[];const guild={id:config.guildId,members:{cache:members,fetch:async()=>members},channels:{fetch:async()=>({isTextBased:()=>true,send:async p=>{posts.push(p);return{id:'m'};},messages:{fetch:async()=>null}})}};
  try{await pr.tick(guild,{now,http});}finally{if(old===undefined)delete process.env.ROBLOX_COOKIE;else process.env.ROBLOX_COOKIE=old;}
  assert.equal(cookies[0],'.ROBLOSECURITY=_|WARNING|abc','cookie nettoyé');assert.equal(cookies[1],null,'nouvel essai sans cookie');
- assert.match(posts[0].embeds[0].data.description,/<@a>[\s\S]*cookie Roblox est refusé/);
+ assert.match(posts[0].embeds[0].data.description,/<@a>/);assert.doesNotMatch(posts[0].embeds[0].data.description,/cookie/);
  pr._test.reset();a.save(s=>{s.schoolEntryVerification={};delete s.schoolRpPresence;});
- await pr.tick(guild,{now:now+999999,http});assert.match(posts[1].embeds[0].data.description,/Aucun membre n’a de compte Roblox lié/);
+ await pr.tick(guild,{now:now+999999,http});assert.match(posts[1].embeds[0].data.description,/^Aucun membre en jeu/);
+});
+
+test('SchoolRP : rôle en jeu donné puis retiré, et XP doublée avec ce rôle',async()=>{
+ const pr=require('../systems/qgPresence'),lv=require('../systems/qgLevels'),now=Date.now();pr._test.reset();
+ a.save(s=>{s.schoolEntryVerification={a:{robloxId:'1'},b:{robloxId:'2'}};delete s.schoolRpPresence;s.schoolRpGame={code:'8f4fd72ee5c7be428f075dec47689467',placeId:'111'};});
+ let inGame=[1];const http=async()=>({ok:true,status:200,json:async()=>({userPresences:inGame.map(id=>({userId:id,userPresenceType:2,rootPlaceId:111}))})});
+ const mk=(id,has)=>{const cache=new Map(has?[[lv.DOUBLE_XP_ROLE,{}]]:[]);return{id,user:{bot:false},roles:{cache,add:async r=>cache.set(r,{}),remove:async r=>cache.delete(r)}};};
+ const members=new Collection([['a',mk('a',false)],['b',mk('b',true)]]);
+ const guild={id:config.guildId,members:{cache:members,fetch:async()=>members},channels:{fetch:async()=>({isTextBased:()=>true,send:async()=>({id:'m'}),messages:{fetch:async()=>null}})}};
+ await pr.tick(guild,{now,http});
+ assert.ok(members.get('a').roles.cache.has('1581477473361723462'));assert.ok(!members.get('b').roles.cache.has('1581477473361723462'),'retiré à b qui n’est pas en jeu');
+ inGame=[];await pr.tick(guild,{now:now+180000,http});assert.ok(!members.get('a').roles.cache.has('1581477473361723462'),'retiré en quittant le jeu');
+ const t=Date.UTC(2027,1,1,12);
+ assert.equal(lv.award('xp-normal','message',t,'h1'),20);assert.equal(lv.award('xp-double','message',t,'h1',{multiplier:2}),40);
+ assert.equal(lv.award('xp-double','voice',t,null,{stream:true,multiplier:2}),50);
 });

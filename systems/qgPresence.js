@@ -76,7 +76,7 @@ async function command(m,{http=fetch}={}){
  }catch(e){await m.reply({content:e.message,allowedMentions:{parse:[]}});}
  return true;
 }
-const PANEL_CHANNEL='1581474135530279032',POLL=3*60000;
+const PANEL_CHANNEL='1581474135530279032',POLL=3*60000,ROLE='1581477473361723462';
 const onSchool=p=>isSchool(p);
 // Temps sur SchoolRP ajouté à l'activité du jour (gameMs), comme les messages et le vocal.
 function credit(ids,ms,now=Date.now()){
@@ -84,10 +84,10 @@ function credit(ids,ms,now=Date.now()){
  const day=require('./qgMemberMetrics').day(now);
  a.save(s=>{s.schoolDailyActivity||={};for(const id of ids){const d=s.schoolDailyActivity[id]||={};const r=d[day]||={voiceMs:0,messages:0};r.gameMs=(r.gameMs||0)+ms;}});
 }
-function panelPayload(players,now=Date.now(),note=''){
+function panelPayload(players,now=Date.now()){
  const lines=players.map(p=>`<@${p.discordId}>${p.robloxName?` · \`${p.robloxName}\``:''} · depuis <t:${Math.floor(p.since/1000)}:R>`);
  return{embeds:[new EmbedBuilder().setColor(players.length?0x2ecc71:0x95a5a6).setTitle(`🏫 En jeu sur SchoolRP · ${players.length}`)
-  .setDescription(`${lines.join('\n')||'Personne du serveur n’est sur SchoolRP pour le moment.'}${note?`\n\n⚠️ ${note}`:''}\n\n-# Mis à jour <t:${Math.floor(now/1000)}:R> · comptes Roblox de la vérification.`.slice(0,4000)).setFooter(require('../utils/qgBrand').footer())],allowedMentions:{parse:[]}};
+  .setDescription(`${lines.join('\n')||'Aucun membre en jeu'}\n\n-# <@&${ROLE}> : XP x2 tant que tu es en jeu · mis à jour <t:${Math.floor(now/1000)}:R>`.slice(0,4000)).setFooter(require('../utils/qgBrand').footer())],allowedMentions:{parse:[]}};
 }
 let last=0;
 async function tick(guild,{now=Date.now(),http=fetch}={}){
@@ -108,12 +108,22 @@ async function tick(guild,{now=Date.now(),http=fetch}={}){
  a.save(x=>{x.schoolRpPresence={...(x.schoolRpPresence||{}),since,at:now};});
  credit(playing.map(p=>p.discordId),elapsed,now);
  const players=playing.map(p=>({...p,since:since[p.discordId],robloxName:s.schoolEntryVerification?.[p.discordId]?.robloxName||null})).sort((x,y)=>x.since-y.since);
- await panel(guild,players,now,note).catch(e=>console.error('Panel SchoolRP :',e.code||e.message));
+ if(note)console.warn('SchoolRP :',note);
+ await roles(guild,members,new Set(players.map(p=>p.discordId))).catch(e=>console.error('Rôle en jeu SchoolRP :',e.code||e.message));
+ await panel(guild,players,now).catch(e=>console.error('Panel SchoolRP :',e.code||e.message));
  return players;
 }
-async function panel(guild,players,now,note=''){
+// Rôle « en jeu » donné aux joueurs sur SchoolRP, retiré dès qu'ils quittent le jeu (XP x2, systems/qgLevels).
+async function roles(guild,members,playing){
+ for(const m of members.values()){
+  const has=m.roles.cache.has(ROLE),should=playing.has(m.id);
+  if(should&&!has)await m.roles.add(ROLE,'En jeu sur SchoolRP').catch(e=>console.error('Rôle en jeu :',e.code||e.message));
+  if(!should&&has)await m.roles.remove(ROLE,'N’est plus sur SchoolRP').catch(e=>console.error('Rôle en jeu :',e.code||e.message));
+ }
+}
+async function panel(guild,players,now){
  const ch=await guild.channels.fetch(PANEL_CHANNEL).catch(e=>{console.error('Panel SchoolRP : salon inaccessible',e.code||e.message);return null;});if(!ch?.isTextBased?.())return;
- const p=panelPayload(players,now,note),rec=a.state().schoolRpPresence||{};
+ const p=panelPayload(players,now),rec=a.state().schoolRpPresence||{};
  let msg=rec.messageId?await ch.messages.fetch(rec.messageId).catch(()=>null):null;
  if(msg)await msg.edit(p);else msg=await ch.send(p);
  a.save(x=>{(x.schoolRpPresence||={}).messageId=msg.id;});

@@ -59,7 +59,7 @@ test('persistent panels use stable custom IDs and the seven configured managemen
   assert.equal(await setup.panelPayload('notifications'), null);
   const management = (await setup.panelPayload('joinManagement')).components[0].components[0];
   assert.equal(management.toJSON().options.length, 7);
-  assert.deepEqual(management.toJSON().options.map(x => x.value), ['rpManagement', 'ticketsManagement', 'recruitmentManagement', 'animationManagement', 'networksManagement', 'casinoOperator']);
+  assert.deepEqual(management.toJSON().options.map(x => x.value), ['rpManagement', 'ticketsManagement', 'recruitmentManagement', 'igRecruitmentManagement', 'animationManagement', 'networksManagement', 'casinoOperator']);
 });
 
 test('family application panel attaches the animated banner matching the recruitment status and preserves the MP questionnaire button', () => {

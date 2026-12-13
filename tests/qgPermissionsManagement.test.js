@@ -398,3 +398,14 @@ test('=diagnostic : permissions, rôles au-dessus du bot, rôles non mentionnabl
  assert.ok(r.ok.some(o=>/Salons utilisés/.test(o))===false);
  assert.match(diag.payload(r).toJSON().title,/points? à corriger/);
 });
+
+test('Roblox : rang « Membre gestion » une semaine après l’arrivée exécutant ; avant, rang confirmé',()=>{
+ const rbx=require('../utils/qgRoblox'),day=86400000,now=100*day;
+ a.save(s=>{s.schoolRoles={confirmed:'rc',test:'rt',rpManagement:'exec'};s.schoolRoleSince={nouveau:{exec:now-2*day},ancien:{exec:now-8*day}};});
+ const m=(id,...r)=>({id,roles:{cache:new Map(r.map(x=>[x,{}]))}});
+ assert.equal(rbx.target(m('nouveau','rc','exec'),now),'confirmed','moins d’une semaine : rang confirmé');
+ assert.equal(rbx.target(m('ancien','rc','exec'),now),'management');
+ assert.equal(rbx.target(m('nouveau','rc','exec'),now+6*day),'management','une semaine après : Membre gestion');
+ assert.equal(rbx.target(m('inconnu','rc','exec'),now),'management','exécutant d’avant la règle : immédiat');
+ assert.equal(rbx.target(m('nouveau','rt','exec'),now),null,'Membre Test exécutant depuis peu : en attente');
+});

@@ -6,6 +6,13 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 117 — Rang Roblox des exécutants une semaine après
+
+- Le rang « Membre gestion » de la communauté Roblox est donné une semaine après l'obtention du rôle d'exécutant
+  (date enregistrée par le bot) ; avant, le membre garde son rang « Membre confirmé ». Exécutants déjà en place :
+  inchangés. Texte du panel « Devenir exécutant » mis à jour.
+- Modifiés : `utils/qgRoblox.js`, `systems/qgPanels.js`, tests.
+
 ## 116 — Suivi du Recrutement IG et =diagnostic
 
 - =ig PseudoRoblox [note] (pôle Recrutement IG, Direction) : note un joueur abordé en jeu (pseudo vérifié sur Roblox,

@@ -2,7 +2,7 @@
 // Le grade Roblox suit les rôles Discord :
 //  - Membre Test : la demande d'adhésion reste en attente ;
 //  - Membre Confirmé et grades supérieurs : demande acceptée, rang « Membre confirmé » ;
-//  - un rôle Exécutant : rang « Membre gestion ».
+//  - un rôle Exécutant : rang « Membre gestion », une semaine après l’obtention du rôle.
 // Les rangs Manager, Fondateur et Admin ne sont jamais modifiés par le bot.
 const noblox = require('noblox.js');
 const config = require('../config/qg');
@@ -32,11 +32,21 @@ function robloxIdFor(memberId) {
   const id = a.state().schoolEntryVerification?.[memberId]?.robloxId;
   return /^\d+$/.test(String(id || '')) ? Number(id) : null;
 }
-function target(member) {
+// Le rang « Membre gestion » arrive une semaine après l'obtention du rôle d'exécutant (date enregistrée par
+// systems/qgRoleSince). Exécutant déjà en place avant cette règle (date inconnue) : rang immédiat.
+const EXECUTIVE_DELAY = 7 * 86400000;
+function executiveSince(member) {
+  const r = a.state().schoolRoles || {}, since = require('../systems/qgRoleSince').since;
+  const dates = EXECUTIVE_KEYS.filter(k => r[k] && member.roles.cache.has(r[k])).map(k => since(member.id, r[k]));
+  if (!dates.length) return null;
+  return dates.some(d => !d) ? 0 : Math.min(...dates);
+}
+function target(member, now = Date.now()) {
   const r = a.state().schoolRoles || {};
   const has = keys => keys.some(k => r[k] && member.roles.cache.has(r[k]));
   if (!has(['test', ...FAMILY_ABOVE_TEST])) return null;
-  if (has(EXECUTIVE_KEYS)) return 'management';
+  const since = executiveSince(member);
+  if (since !== null && now - since >= EXECUTIVE_DELAY) return 'management';
   if (has(FAMILY_ABOVE_TEST)) return 'confirmed';
   return null; // Membre Test : on attend la confirmation
 }
@@ -164,4 +174,4 @@ async function remind(guild, members, { api = noblox, send, now = Date.now() } =
   return sent;
 }
 
-module.exports = { sync, exile, memberChanged, tick, target, robloxIdFor, communityStatus, remind, GROUP_ID, RANK_NAMES };
+module.exports = { EXECUTIVE_DELAY, sync, exile, memberChanged, tick, target, robloxIdFor, communityStatus, remind, GROUP_ID, RANK_NAMES };

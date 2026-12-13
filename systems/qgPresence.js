@@ -1,5 +1,7 @@
 // =enjeu : membres de la famille connectés à Roblox en ce moment (compte Roblox de leur vérification), SchoolRP en tête.
 // Présences lues sur l'API Roblox (avec le cookie du bot s'il est configuré, pour voir le jeu en cours).
+// Toutes les 3 minutes : panel en direct des membres du serveur connectés à SchoolRP (salon 1581474135530279032), et
+// le temps passé sur SchoolRP compte comme activité (suivi d'inactivité).
 const {EmbedBuilder}=require('discord.js');
 const a=require('../utils/qgAdmin'),config=require('../config/qg');
 const SCHOOL=/school/i;
@@ -48,4 +50,42 @@ async function command(m,{http=fetch}={}){
  }catch(e){await m.reply({content:e.message,allowedMentions:{parse:[]}});}
  return true;
 }
-module.exports={command,_test:{presences,group,payload}};
+const PANEL_CHANNEL='1581474135530279032',POLL=3*60000;
+const onSchool=p=>p.userPresenceType===2&&((Number(config.schoolRpPlaceId)&&Number(p.rootPlaceId)===Number(config.schoolRpPlaceId))||SCHOOL.test(p.lastLocation||''));
+// Temps sur SchoolRP ajouté à l'activité du jour (gameMs), comme les messages et le vocal.
+function credit(ids,ms,now=Date.now()){
+ if(!ids.length||ms<=0)return;
+ const day=require('./qgMemberMetrics').day(now);
+ a.save(s=>{s.schoolDailyActivity||={};for(const id of ids){const d=s.schoolDailyActivity[id]||={};const r=d[day]||={voiceMs:0,messages:0};r.gameMs=(r.gameMs||0)+ms;}});
+}
+function panelPayload(players,now=Date.now()){
+ const lines=players.map(p=>`<@${p.discordId}>${p.robloxName?` · \`${p.robloxName}\``:''} · depuis <t:${Math.floor(p.since/1000)}:R>`);
+ return{embeds:[new EmbedBuilder().setColor(players.length?0x2ecc71:0x95a5a6).setTitle(`🏫 En jeu sur SchoolRP · ${players.length}`)
+  .setDescription(`${lines.join('\n')||'Personne du serveur n’est sur SchoolRP pour le moment.'}\n\n-# Mis à jour <t:${Math.floor(now/1000)}:R> · comptes Roblox de la vérification.`.slice(0,4000)).setFooter(require('../utils/qgBrand').footer())],allowedMentions:{parse:[]}};
+}
+let last=0;
+async function tick(guild,{now=Date.now(),http=fetch}={}){
+ if(guild.id!==config.guildId||now-last<POLL-5000)return null;
+ const elapsed=last?Math.min(now-last,2*POLL):0;last=now;
+ const s=a.state(),members=await require('../utils/qgMembers')(guild);
+ const links=[...members.values()].filter(x=>!x.user?.bot).map(x=>[x.id,robloxOf(x.id,s)]).filter(([,r])=>r);
+ if(!links.length)return[];
+ const byRoblox=new Map(links.map(([d,r])=>[r,d]));
+ const playing=(await presences(links.map(([,r])=>r),http)).filter(onSchool).map(p=>({discordId:byRoblox.get(String(p.userId)),robloxId:String(p.userId)})).filter(p=>p.discordId);
+ // Heure d'arrivée sur SchoolRP gardée tant que le joueur y reste.
+ const prev=s.schoolRpPresence?.since||{},since={};
+ for(const p of playing)since[p.discordId]=prev[p.discordId]||now;
+ a.save(x=>{x.schoolRpPresence={...(x.schoolRpPresence||{}),since,at:now};});
+ credit(playing.map(p=>p.discordId),elapsed,now);
+ const players=playing.map(p=>({...p,since:since[p.discordId],robloxName:s.schoolEntryVerification?.[p.discordId]?.robloxName||null})).sort((x,y)=>x.since-y.since);
+ await panel(guild,players,now).catch(e=>console.error('Panel SchoolRP :',e.code||e.message));
+ return players;
+}
+async function panel(guild,players,now){
+ const ch=await guild.channels.fetch(PANEL_CHANNEL).catch(()=>null);if(!ch?.isTextBased?.())return;
+ const p=panelPayload(players,now),rec=a.state().schoolRpPresence||{};
+ let msg=rec.messageId?await ch.messages.fetch(rec.messageId).catch(()=>null):null;
+ if(msg)await msg.edit(p);else msg=await ch.send(p);
+ a.save(x=>{x.schoolRpPresence.messageId=msg.id;});
+}
+module.exports={command,tick,PANEL_CHANNEL,_test:{presences,group,payload,panelPayload,credit,onSchool,reset:()=>{last=0;}}};

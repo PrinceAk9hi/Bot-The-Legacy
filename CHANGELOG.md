@@ -6,6 +6,13 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 123 — Panel SchoolRP et temps de jeu compté comme activité
+
+- Toutes les 3 minutes, le bot regarde qui est sur SchoolRP (comptes Roblox de la vérification) et tient à jour un panel
+  dans le salon 1581474135530279032 : membre, pseudo Roblox, depuis quand. Le message est modifié, jamais republié.
+- Le temps passé sur SchoolRP compte comme activité du jour : un membre qui joue n'apparaît plus dans les inactifs.
+- Modifiés : `systems/qgPresence.js`, `systems/qgInactivity.js`, `systems/qgServer.js`, tests.
+
 ## 122 — Qui est en jeu, présence aux réunions, avis sur les tickets, bilan du mois
 
 - =enjeu : membres de la famille connectés à Roblox (comptes de la vérification) : sur SchoolRP, dans un autre jeu, en ligne.

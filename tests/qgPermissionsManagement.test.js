@@ -570,3 +570,21 @@ test('bilan du mois : le 1er à 10 h, recrues, rankups, plus actifs, animations,
  for(const x of ['**1** nouvelle recrue : <@r1>','**2** rankups','**1** animation · 2 inscriptions','**1** joueur abordé · **1** accepté','🥇 <@top> — 30 pts','🥈 <@low> — 2 pts'])assert.ok(d.description.includes(x),x);
  assert.ok(!d.description.includes('<@avant>'));
 });
+
+test('SchoolRP : panel en direct dans le salon dédié, temps de jeu compté comme activité',async()=>{
+ const pr=require('../systems/qgPresence'),inact=require('../systems/qgInactivity'),now=Date.now();pr._test.reset();
+ a.save(s=>{s.schoolEntryVerification={a:{robloxId:'1',robloxName:'Joueur1'},b:{robloxId:'2'},c:{robloxId:'3'}};delete s.schoolRpPresence;s.schoolDailyActivity={};});
+ const http=async()=>({ok:true,status:200,json:async()=>({userPresences:[{userId:1,userPresenceType:2,lastLocation:'School RP'},{userId:2,userPresenceType:2,lastLocation:'Brookhaven'},{userId:3,userPresenceType:1}]})});
+ const m=id=>({id,user:{bot:false},roles:{cache:new Map()}});
+ const members=new Collection([['a',m('a')],['b',m('b')],['c',m('c')]]);
+ const posts=[],edits=[];const ch={isTextBased:()=>true,send:async p=>{posts.push(p);return{id:'msg'};},messages:{fetch:async()=>({edit:async p=>edits.push(p)})}};
+ const guild={id:config.guildId,members:{cache:members,fetch:async()=>members},channels:{fetch:async id=>{assert.equal(id,'1581474135530279032');return ch;}}};
+ const first=await pr.tick(guild,{now,http});assert.deepEqual(first.map(p=>p.discordId),['a']);
+ assert.equal(posts.length,1);assert.match(posts[0].embeds[0].data.title,/SchoolRP · 1/);assert.match(posts[0].embeds[0].data.description,/<@a> · `Joueur1`/);
+ assert.equal(await pr.tick(guild,{now:now+60000,http}),null,'pas plus souvent que toutes les 3 minutes');
+ await pr.tick(guild,{now:now+180000,http});assert.equal(edits.length,1,'panel modifié, pas republié');assert.equal(posts.length,1);
+ const day=require('../systems/qgMemberMetrics').day(now+180000);
+ assert.equal(a.state().schoolDailyActivity.a[day].gameMs,180000);assert.equal(a.state().schoolDailyActivity.b,undefined);
+ assert.equal(a.state().schoolRpPresence.since.a,now,'heure d’arrivée conservée');
+ assert.ok(require('fs').readFileSync(require.resolve('../systems/qgInactivity'),'utf8').includes('(r.gameMs||0)>0'));
+});

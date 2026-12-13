@@ -517,6 +517,8 @@ function register(client){
   setInterval(()=>guarded(require('./qgMeetingRsvp').tick,guild),60000).unref();
   setInterval(()=>guarded(require('./qgTicketRating').tick,guild),5*60000).unref();
   setInterval(()=>guarded(require('./qgMonthlyRecap').tick,guild),5*60000).unref();
+  // Panel SchoolRP (salon 1581474135530279032) et temps de jeu compté comme activité, toutes les 3 minutes.
+  setInterval(()=>guarded(require('./qgPresence').tick,guild),60000).unref();
   setInterval(()=>guarded(require('./qgFoundation').tick,guild),60000).unref();
   setInterval(()=>guarded(require('./qgMemberMetrics').tick),60000).unref();
   // Mise à jour automatique à chaque démarrage : panneaux, rôles, effectifs, support, candidatures…

@@ -1,4 +1,5 @@
-// Suivi d'inactivité des membres de la famille : ni message, ni présence en vocal (comptés par systems/qgMemberMetrics).
+// Suivi d'inactivité des membres de la famille : ni message, ni présence en vocal (systems/qgMemberMetrics), ni temps
+// sur SchoolRP (systems/qgPresence).
 // - Chaque jour à partir de 18 h (Paris) : alerte dans le journal de la direction pour les membres qui viennent de
 //   passer le seuil (config.inactivityDays, 7 jours par défaut). Une seule alerte par période d'inactivité.
 // - Les membres en absence déclarée ne sont pas signalés.
@@ -11,7 +12,7 @@ const embed=(title,text,color=0x95a5a6)=>new EmbedBuilder().setColor(color).setT
 
 // Dernier jour avec au moins un message ou du vocal (clé AAAA-MM-JJ), sinon null.
 function lastActiveDay(id,s=a.state()){
- const days=Object.entries(s.schoolDailyActivity?.[id]||{}).filter(([,r])=>(r.messages||0)>0||(r.voiceMs||0)>0).map(([k])=>k).sort();
+ const days=Object.entries(s.schoolDailyActivity?.[id]||{}).filter(([,r])=>(r.messages||0)>0||(r.voiceMs||0)>0||(r.gameMs||0)>0).map(([k])=>k).sort();
  return days.at(-1)||null;
 }
 const dayStart=key=>Date.parse(key+'T12:00:00Z');
@@ -48,7 +49,7 @@ async function tick(guild,{now=Date.now()}={}){
  if(!fresh.length)return 0;
  a.save(s=>{s.schoolInactivity||={};for(const x of fresh)s.schoolInactivity[x.id]={period:x.last||'aucune',alertedAt:now};});
  const ch=await guild.channels.fetch(require('./qgDirectionJournal').CHANNEL).catch(()=>null);
- await ch?.send({embeds:[embed(`💤 Inactivité · ${fresh.length} membre${fresh.length>1?'s':''}`,`Aucun message ni présence en vocal depuis au moins **${threshold()} jours** :\n\n${fresh.map(line).join('\n')}\n\n-# Absences déclarées non comptées. Liste complète : \`=inactifs\`.`)],allowedMentions:{parse:[]}}).catch(()=>{});
+ await ch?.send({embeds:[embed(`💤 Inactivité · ${fresh.length} membre${fresh.length>1?'s':''}`,`Aucun message, ni vocal, ni SchoolRP depuis au moins **${threshold()} jours** :\n\n${fresh.map(line).join('\n')}\n\n-# Absences déclarées non comptées. Liste complète : \`=inactifs\`.`)],allowedMentions:{parse:[]}}).catch(()=>{});
  return fresh.length;
 }
 async function command(m){

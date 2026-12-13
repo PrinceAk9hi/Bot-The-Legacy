@@ -6,6 +6,11 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 130 — Panel SchoolRP toutes les 30 secondes
+
+- Panel SchoolRP, rôle XP x2 et temps de jeu mis à jour toutes les 30 secondes (au lieu de 3 minutes).
+- Modifiés : `systems/qgPresence.js`, `systems/qgServer.js`, tests.
+
 ## 129 — Émoji du panel SchoolRP
 
 - Titre du panel SchoolRP avec l'émoji :announcement: du serveur (🏫 s'il est introuvable).

@@ -1,6 +1,6 @@
 // =enjeu : membres de la famille connectés à Roblox en ce moment (compte Roblox de leur vérification), SchoolRP en tête.
 // Présences lues sur l'API Roblox (avec le cookie du bot s'il est configuré, pour voir le jeu en cours).
-// Toutes les 3 minutes : panel en direct des membres de la famille connectés à SchoolRP (salon 1581474135530279032), et
+// Toutes les 30 secondes : panel en direct des membres de la famille connectés à SchoolRP (salon 1581474135530279032), et
 // le temps passé sur SchoolRP compte comme activité (suivi d'inactivité).
 const {EmbedBuilder}=require('discord.js');
 const a=require('../utils/qgAdmin'),config=require('../config/qg');
@@ -77,7 +77,7 @@ async function command(m,{http=fetch}={}){
  }catch(e){await m.reply({content:e.message,allowedMentions:{parse:[]}});}
  return true;
 }
-const PANEL_CHANNEL='1581474135530279032',POLL=3*60000,ROLE='1581477473361723462';
+const PANEL_CHANNEL='1581474135530279032',POLL=30000,ROLE='1581477473361723462';
 const onSchool=p=>isSchool(p);
 // Temps sur SchoolRP ajouté à l'activité du jour (gameMs), comme les messages et le vocal.
 function credit(ids,ms,now=Date.now()){
@@ -94,7 +94,7 @@ function panelPayload(players,now=Date.now(),emoji='🏫'){
 }
 let last=0;
 async function tick(guild,{now=Date.now(),http=fetch}={}){
- if(guild.id!==config.guildId||now-last<POLL-5000)return null;
+ if(guild.id!==config.guildId||now-last<POLL-3000)return null;
  const elapsed=last?Math.min(now-last,2*POLL):0;last=now;
  await resolveGame(http).catch(()=>{});
  const s=a.state(),members=await require('../utils/qgMembers')(guild);

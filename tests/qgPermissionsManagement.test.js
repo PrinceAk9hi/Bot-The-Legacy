@@ -581,10 +581,10 @@ test('SchoolRP : panel en direct dans le salon dédié, temps de jeu compté com
  const guild={id:config.guildId,members:{cache:members,fetch:async()=>members},channels:{fetch:async id=>{assert.equal(id,'1581474135530279032');return ch;}}};
  const first=await pr.tick(guild,{now,http});assert.deepEqual(first.map(p=>p.discordId),['a']);
  assert.equal(posts.length,1);assert.match(posts[0].embeds[0].data.title,/SchoolRP · 1/);assert.match(posts[0].embeds[0].data.description,/<@a> · `Joueur1`/);
- assert.equal(await pr.tick(guild,{now:now+60000,http}),null,'pas plus souvent que toutes les 3 minutes');
- await pr.tick(guild,{now:now+180000,http});assert.equal(edits.length,1,'panel modifié, pas republié');assert.equal(posts.length,1);
- const day=require('../systems/qgMemberMetrics').day(now+180000);
- assert.equal(a.state().schoolDailyActivity.a[day].gameMs,180000);assert.equal(a.state().schoolDailyActivity.b,undefined);
+ assert.equal(await pr.tick(guild,{now:now+10000,http}),null,'pas plus souvent que toutes les 30 secondes');
+ await pr.tick(guild,{now:now+30000,http});assert.equal(edits.length,1,'panel modifié, pas republié');assert.equal(posts.length,1);
+ const day=require('../systems/qgMemberMetrics').day(now+30000);
+ assert.equal(a.state().schoolDailyActivity.a[day].gameMs,30000);assert.equal(a.state().schoolDailyActivity.b,undefined);
  assert.equal(a.state().schoolRpPresence.since.a,now,'heure d’arrivée conservée');
  assert.ok(require('fs').readFileSync(require.resolve('../systems/qgInactivity'),'utf8').includes('(r.gameMs||0)>0'));
 });

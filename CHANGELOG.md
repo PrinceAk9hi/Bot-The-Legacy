@@ -11,6 +11,7 @@ consulter l'historique Git.
 - Le rôle existant « … Recrutements IG » (au pluriel) n'était pas reconnu : le bot avait créé un doublon. Il reconnaît
   maintenant « Recrutement(s) IG », « in game » et « en jeu », ne crée plus jamais ces rôles, et au démarrage déplace les
   membres du doublon vers le vrai rôle puis supprime le doublon qu'il avait créé.
+- Rôles fixés par identifiant : exécutant 1579281810658173143, responsable 1579281923505913936 (prioritaires sur le nom).
 - Modifiés : `systems/qgCommunityUpgrade.js`, tests.
 
 ## 118 — Casino : duels, jackpot commun, roi du casino de la semaine

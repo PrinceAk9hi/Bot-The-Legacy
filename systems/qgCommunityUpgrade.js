@@ -5,14 +5,17 @@ const familyKeys=['test','confirmed','expert','senior','prestigious'];
 const excluded='1561157108307861574';
 function family(member){const r=a.state().schoolRoles||{};return familyKeys.some(k=>r[k]&&r[k]!==excluded&&member.roles.cache.has(r[k]));}
 const normalize=s=>String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^i(?=gestion|responsable|attente|membre|prison)/,'');
+// Rôles du pôle Recrutement IG donnés par la direction (prioritaires sur la recherche par nom).
+const IG_ROLE_IDS={igRecruitmentManagement:'1579281810658173143',igRecruitmentLead:'1579281923505913936'};
 const IG_DUPLICATES={igRecruitmentManagement:'🎮・Exécutant Recrutement IG',igRecruitmentLead:'🎮・Responsable Recrutement IG'};
 async function igRoles(guild){
  const ig=n=>/recrutements?(ig|ingame|enjeu)/.test(n);
  for(const [key,lead] of [['igRecruitmentManagement',false],['igRecruitmentLead',true]]){
   const dup=r=>r.name===IG_DUPLICATES[key];
   const real=guild.roles.cache.filter(r=>!r.managed&&!dup(r)&&ig(normalize(r.name))&&normalize(r.name).includes('responsable')===lead);
-  if(real.size>1)throw Error(`Plusieurs rôles possibles pour ${lead?'le responsable':'l’exécutant'} Recrutement IG : association manuelle nécessaire.`);
-  const role=real.first();
+  const fixed=guild.roles.cache.get(IG_ROLE_IDS[key]);
+  if(!fixed&&real.size>1)throw Error(`Plusieurs rôles possibles pour ${lead?'le responsable':'l’exécutant'} Recrutement IG : association manuelle nécessaire.`);
+  const role=fixed||real.first();
   if(!role)continue;
   a.save(s=>{s.schoolRoles||={};s.schoolRoles[key]=role.id;});
   for(const copy of guild.roles.cache.filter(r=>!r.managed&&dup(r)).values()){
@@ -238,4 +241,4 @@ async function execute(i){
  const missing=optional.filter(k=>!a.state().schoolRoles?.[k]);
  return i.editReply({embeds:[embed('QG actualisé',`Gestion RP disponible, panel des gestions actualisé, effectifs et niveaux mis à jour.\n${missing.length?'Séparateurs non retrouvés : '+missing.join(', ')+'. Associe tes rôles existants avec /sync associer-separateur.':'Séparateurs existants associés.'}\nLes dates historiques absentes restent indiquées comme inconnues.`)],allowedMentions:{parse:[]}});
 }
-module.exports={igRoles,arrival,leadRoles,execute,discover,recordVerification,recruited,memberChanged,roster,tick,family,announce,recruitPayload,fullRoster,badgeMap,_test:{rosterPage,rosterPages,fullRoster,roleEmoji}};
+module.exports={IG_ROLE_IDS,igRoles,arrival,leadRoles,execute,discover,recordVerification,recruited,memberChanged,roster,tick,family,announce,recruitPayload,fullRoster,badgeMap,_test:{rosterPage,rosterPages,fullRoster,roleEmoji}};

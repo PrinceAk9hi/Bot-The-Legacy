@@ -461,3 +461,14 @@ test('Recrutement IG : rôle existant reconnu (pluriel compris), doublon du bot 
  // Responsable absent : rien n'est créé.
  assert.equal(a.state().schoolRoles.igRecruitmentLead,undefined);
 });
+
+test('Recrutement IG : identifiants des rôles donnés par la direction, doublons du bot supprimés',async()=>{
+ const up=require('../systems/qgCommunityUpgrade'),ids=up.IG_ROLE_IDS;
+ a.save(s=>{s.schoolRoles={igRecruitmentManagement:'dupE',igRecruitmentLead:'dupR'};});
+ const deleted=[];const role=(id,name)=>({id,name,managed:false,delete:async()=>{deleted.push(id);roles.delete(id);}});
+ const roles=new Collection([[ids.igRecruitmentManagement,role(ids.igRecruitmentManagement,'Nom quelconque')],[ids.igRecruitmentLead,role(ids.igRecruitmentLead,'Autre nom')],['dupE',role('dupE','🎮・Exécutant Recrutement IG')],['dupR',role('dupR','🎮・Responsable Recrutement IG')]]);
+ const members=new Collection();
+ await up.igRoles({roles:{cache:roles},members:{cache:members,fetch:async()=>members}});
+ assert.equal(a.state().schoolRoles.igRecruitmentManagement,'1579281810658173143');assert.equal(a.state().schoolRoles.igRecruitmentLead,'1579281923505913936');
+ assert.deepEqual(deleted.sort(),['dupE','dupR']);
+});

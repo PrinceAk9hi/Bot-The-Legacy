@@ -134,6 +134,8 @@ async function handle(i){
 }
 async function tick(guild){
  if(!state().installedAt)return;
+ // Duels, jackpot et roi du casino de la semaine.
+ await require('./qgCasinoExtras').tick(guild).catch(e=>console.error('Casino (extras) :',e.code||e.message));
  require('../utils/qgDurability').assertDurable();
  return a.serial('casino-board',async()=>{
   games().store.expireAll();

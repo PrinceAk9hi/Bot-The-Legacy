@@ -290,6 +290,7 @@ async function interaction(i){
  if(!i.customId?.startsWith('qgs:help')&&await require('./qgProfileCatchup').blocked(i))return i.reply({content:'Complète ton profil depuis le bouton du MP ou du règlement pour retrouver tes accès.',flags:MessageFlags.Ephemeral});
  if(i.customId?.startsWith('botpanel:'))return i.client.botPanel.handle(i);
  if(i.customId?.startsWith('qgbk:'))return require('./qgBackup').handle(i);
+ if(i.customId?.startsWith('qgduel:'))return require('./qgCasinoExtras').handle(i);
  if(i.customId?.startsWith('qgte'))return require('./qgTestPeriod').handle(i);
  if(i.customId?.startsWith('ownerDM:'))return require('./botOwnerTools').handle(i);
  if(i.isChatInputCommand?.()&&['mp','mpall'].includes(i.commandName))return require('./botOwnerTools').execute(i);
@@ -423,6 +424,7 @@ async function message(m){
  if(await require('./qgGradeCount').command(m))return;
  if(await require('./qgIgRecruitment').command(m))return;
  if(await require('./qgDiagnostic').command(m))return;
+ if(await require('./qgCasinoExtras').command(m))return;
  if(await require('./qgBackup').command(m))return;
  if(await require('./qgSecurity').command(m))return;
  if(await require('./qgRecruitmentStats').command(m))return;

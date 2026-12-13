@@ -6,6 +6,17 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 118 — Casino : duels, jackpot commun, roi du casino de la semaine
+
+- =duel @membre mise : pile ou face entre deux joueurs (même mise, le gagnant prend tout) ; le membre défié accepte
+  ou refuse en 2 minutes. Casino ouvert et accès au casino requis pour les deux.
+- Jackpot commun : 5 % de chaque mise perdue remplit la cagnotte (base 5 000 jetons) ; trois 7 aux machines à sous
+  la remportent, annonce dans le salon du casino. =jackpot : montant actuel.
+- =casino semaine : classement du gain net de la semaine. Le lundi à partir de 10 h, le premier (s'il est gagnant)
+  reçoit le rôle « 🎰 Roi du casino » pour la semaine (retiré au précédent) et est annoncé dans le classement du casino.
+- Ajouté : `systems/qgCasinoExtras.js`. Modifiés : `utils/casinoStore.js`, `systems/qgCasino.js`, `systems/qgServer.js`,
+  `systems/qgHelp.js`, tests.
+
 ## 117 — Rang Roblox des exécutants une semaine après
 
 - Le rang « Membre gestion » de la communauté Roblox est donné une semaine après l'obtention du rôle d'exécutant

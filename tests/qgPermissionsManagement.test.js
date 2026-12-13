@@ -409,3 +409,39 @@ test('Roblox : rang « Membre gestion » une semaine après l’arrivée exécut
  assert.equal(rbx.target(m('inconnu','rc','exec'),now),'management','exécutant d’avant la règle : immédiat');
  assert.equal(rbx.target(m('nouveau','rt','exec'),now),null,'Membre Test exécutant depuis peu : en attente');
 });
+
+test('casino : jackpot alimenté par les pertes, duel atomique, classement de la semaine',()=>{
+ const st=require('../utils/casinoStore').createStore('qgCasinoTest',{currency:'jetons'});
+ fs.rmSync(path.join(dir,'qgCasinoTest.json'),{force:true});
+ assert.equal(st.jackpot(),st.JACKPOT_BASE);
+ // Une partie de roulette perdue verse 5 % de la mise dans la cagnotte.
+ let lost=false;for(let n=0;n<40&&!lost;n++){const r=st.start('j1','roulette',100,'0','t'+n);lost=r.last.payout===0;}
+ assert.ok(lost);assert.ok(st.jackpot()>=st.JACKPOT_BASE+5);
+ // Duel : mises débitées, le gagnant prend tout, une seule fois par jeton.
+ const before={a:st.snapshot('a').balance,b:st.snapshot('b').balance};
+ const res=st.duel('a','b',200,'d1');
+ assert.equal(st.snapshot(res.winner).balance,before[res.winner]+200);assert.equal(st.snapshot(res.loser).balance,before[res.loser]-200);
+ assert.throws(()=>st.duel('a','b',200,'d1'),/déjà été joué/);
+ assert.throws(()=>st.duel('a','a',200),/soi-même/);
+ assert.throws(()=>st.duel('a','b',999999),/Mise/);
+ const week=st.weekly().filter(([id])=>['a','b'].includes(id));assert.equal(week[0][0],res.winner);assert.equal(week[0][1].net,200);
+});
+
+test('roi du casino : le lundi à 10 h, meilleur gain net de la semaine passée, rôle et annonce une fois',async()=>{
+ const extras=require('../systems/qgCasinoExtras'),games=require('../systems/qgCasinoGames');
+ const monday=Date.UTC(2026,11,14,9,30);// lundi 10 h 30 à Paris
+ const last=games.store.weekKey(monday-7*86400000);
+ fs.rmSync(path.join(dir,'qgCasino.json'),{force:true});
+ data.update('qgCasino',s=>{s.accounts={w:{balance:1500,history:[],used:[],week:{key:last,net:500,played:4}},l:{balance:500,history:[],used:[],week:{key:last,net:-500,played:4}}};s.jackpotWins=[{id:'w',amount:7000,at:1}];});
+ a.save(s=>{s.schoolRoles={casinoKing:'king'};s.schoolChannels={casinoHome:'home',casinoBoard:'board'};delete s.schoolCasinoKing;});
+ const sent=[],added=[],removed=[];
+ const old={id:'old',roles:{remove:async()=>removed.push('old')}};
+ const role={id:'king',members:new Map([['old',old]])};
+ const ch=id=>({isTextBased:()=>true,send:async p=>sent.push([id,p])});
+ const guild={id:config.guildId,roles:{cache:new Map([['king',role]]),fetch:async()=>role},channels:{fetch:async id=>ch(id)},members:{fetch:async()=>({roles:{add:async()=>added.push('w')}})}};
+ await extras.tick(guild,{now:monday});
+ assert.match(sent[0][1].embeds[0].data.description,/<@w> aligne trois 7 et remporte le jackpot de \*\*7[\s  ]000 jetons\*\*/);
+ assert.equal(sent[1][0],'board');assert.match(sent[1][1].embeds[0].data.description,/<@w> termine la semaine avec \*\*\+500 jetons\*\*/);
+ assert.deepEqual(added,['w']);assert.deepEqual(removed,['old']);
+ await extras.tick(guild,{now:monday+3600000});assert.equal(sent.length,2,'une seule fois par semaine');
+});

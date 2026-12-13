@@ -630,3 +630,11 @@ test('SchoolRP : rôle en jeu donné puis retiré, et XP doublée avec ce rôle'
  assert.equal(lv.award('xp-normal','message',t,'h1'),20);assert.equal(lv.award('xp-double','message',t,'h1',{multiplier:2}),40);
  assert.equal(lv.award('xp-double','voice',t,null,{stream:true,multiplier:2}),50);
 });
+
+test('présences Roblox : lots de 50 maximum (Roblox refuse 100)',async()=>{
+ const pr=require('../systems/qgPresence'),sizes=[];
+ const http=async(url,o)=>{const n=JSON.parse(o.body).userIds.length;sizes.push(n);if(n>50)return{ok:false,status:400,headers:{get:()=>null}};return{ok:true,status:200,json:async()=>({userPresences:[]})};};
+ const old=process.env.ROBLOX_COOKIE;delete process.env.ROBLOX_COOKIE;
+ try{await pr._test.presences(Array.from({length:120},(_,n)=>String(n+1)),http);}finally{if(old!==undefined)process.env.ROBLOX_COOKIE=old;}
+ assert.deepEqual(sizes,[50,50,20]);
+});

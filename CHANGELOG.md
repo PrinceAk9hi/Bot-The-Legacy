@@ -6,6 +6,11 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 127 — Présences Roblox par lots de 50
+
+- Roblox refuse plus de 50 joueurs par requête de présence (erreur 400) : le panel SchoolRP restait vide. Lots de 50.
+- Modifiés : `systems/qgPresence.js`, tests.
+
 ## 126 — Rôle en jeu SchoolRP et XP x2
 
 - Panel du salon 1581474135530279032 simplifié : « Aucun membre en jeu » ou la liste des joueurs (problèmes dans les journaux).

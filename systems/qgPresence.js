@@ -32,11 +32,12 @@ function isSchool(p,g=game()){
 
 const cookieValue=()=>String(process.env.ROBLOX_COOKIE||'').trim().replace(/^["']|["']$/g,'').replace(/^\.ROBLOSECURITY=/i,'').trim();
 function robloxOf(id,s=a.state()){const v=s.schoolEntryVerification?.[id]?.robloxId;return /^\d+$/.test(String(v||''))?String(v):null;}
-// Présences Roblox par lots de 100 ; jeton CSRF demandé par Roblox quand le cookie est utilisé.
+// Présences Roblox par lots de 50 (Roblox refuse au-delà : erreur 400) ; jeton CSRF demandé par Roblox quand le cookie est utilisé.
 async function presences(ids,http=fetch,cookie=cookieValue()){
  const out=[];let csrf='';
- for(let n=0;n<ids.length;n+=100){
-  const body=JSON.stringify({userIds:ids.slice(n,n+100).map(Number)});
+ ids=[...new Set(ids)];
+ for(let n=0;n<ids.length;n+=50){
+  const body=JSON.stringify({userIds:ids.slice(n,n+50).map(Number)});
   for(let attempt=0;attempt<2;attempt++){
    const headers={'content-type':'application/json',...(cookie?{cookie:'.ROBLOSECURITY='+cookie}:{}),...(csrf?{'x-csrf-token':csrf}:{})};
    const r=await http('https://presence.roblox.com/v1/presence/users',{method:'POST',headers,body,signal:AbortSignal.timeout(10000)});

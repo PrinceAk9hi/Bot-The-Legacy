@@ -2,7 +2,7 @@ const {randomUUID}=require('node:crypto');
 const {SlashCommandBuilder,MessageFlags:F,ActionRowBuilder:Row,ButtonBuilder:Button,ButtonStyle:S,ModalBuilder:Modal,TextInputBuilder:Input,TextInputStyle:Text,PermissionFlagsBits:P}=require('discord.js');
 const a=require('../utils/qgAdmin'),config=require('../config/qg'),rp=require('./qgRpStatus'),{embed}=require('./qgPanels'),clean=require('../utils/qgAiKnowledge').clean;
 const data=new SlashCommandBuilder().setName('sp').setDescription('Fiche joueur et sanctions du QG').setDMPermission(false).addUserOption(o=>o.setName('joueur').setDescription('Membre à consulter').setRequired(true));
-const labels={warn:'Avertissement',tempprison:'Prison temporaire',tempmute:'Mute temporaire',tempjail:'Jail temporaire',ban:'Bannissement'};
+const labels={warn:'Avertissement',tempprison:'Prison temporaire',tempmute:'Mute temporaire',tempjail:'Jail temporaire',ban:'Bannissement',mute:'Mute',unmute:'Unmute',kick:'Expulsion',unban:'Déban',bl:'Blacklist',unbl:'Retrait blacklist'};
 function permitted(member,action){if(!a.isDirection(member)&&!a.has(member,['ticketsLead','ticketsManagement']))return false;return action!=='ban'||a.isDirection(member)||a.has(member,['ticketsLead']);}
 async function context(i,id){
  if(i.guildId!==config.guildId)throw Error('Commande réservée au QG.');

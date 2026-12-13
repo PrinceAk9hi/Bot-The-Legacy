@@ -657,3 +657,33 @@ test('panel SchoolRP : émoji :announcement: du serveur dans le titre',()=>{
  assert.equal(pr._test.gameEmoji({emojis:{cache:new Map()}}),'🏫');
  assert.match(pr._test.panelPayload([],Date.now(),'<:announcement:9>').embeds[0].data.title,/^<:announcement:9> En jeu sur SchoolRP · 0$/);
 });
+
+test('modération : droits, hiérarchie, mute, kick, ban temporaire, blacklist rebannie, casier',async()=>{
+ const mod=require('../systems/qgModeration'),now=Date.now();
+ assert.equal(mod._test.duration('10m'),600000);assert.equal(mod._test.duration('3j'),3*86400000);assert.equal(mod._test.duration('abc'),null);
+ a.save(s=>{s.schoolRoles={...(s.schoolRoles||{}),ticketsManagement:'tm',ticketsLead:'tl'};s.schoolSanctions=[];s.schoolBlacklist={};s.schoolTempBans={};});
+ const pos={staff:5,lead:6,low:1,high:9};const role=p=>({position:p,comparePositionTo:o=>p-o.position});
+ const calls=[];
+ const mk=(id,p,roles=[])=>({id,user:{id,bot:false,tag:id,send:async()=>({})},guild:null,roles:{cache:new Map(roles.map(r=>[r,{}])),highest:role(p)},kickable:true,bannable:true,communicationDisabledUntilTimestamp:null,
+  timeout:async(ms)=>calls.push(['timeout',id,ms]),kick:async()=>calls.push(['kick',id]),ban:async()=>calls.push(['reban',id])});
+ const members={staff:mk('100000000000000001',5,['tm']),lead:mk('100000000000000002',6,['tl']),low:mk('100000000000000003',1),high:mk('100000000000000004',9)};
+ const byId=new Map(Object.values(members).map(x=>[x.id,x]));
+ const guild={id:config.guildId,ownerId:'999',roles:{everyone:{}},members:{fetch:async id=>byId.get(id)||Promise.reject(Error('x')),ban:async id=>calls.push(['ban',id]),unban:async id=>calls.push(['unban',id])},bans:{fetch:async()=>({})},client:{user:{id:'bot'}}};
+ for(const x of byId.values())x.guild=guild;
+ const replies=[];const send=(who,content)=>mod.command({guildId:config.guildId,guild,author:who.user,member:who,content,channel:{},reply:async p=>replies.push(p.embeds[0].data.description)});
+ const last=()=>replies.at(-1);
+ await send(members.low,`=kick <@${members.staff.id}>`);assert.match(last(),/réservée/);
+ await send(members.staff,`=mute <@${members.high.id}> 10m`);assert.match(last(),/égal ou supérieur/);
+ await send(members.staff,`=mute <@${members.low.id}> 10m spam`);assert.deepEqual(calls.at(-1),['timeout',members.low.id,600000]);assert.match(last(),/10 min/);
+ await send(members.staff,`=ban <@${members.low.id}> 1j`);assert.match(last(),/responsable Support/);
+ await send(members.lead,`=ban <@${members.low.id}> 1j triche`);assert.deepEqual(calls.at(-1),['ban',members.low.id]);assert.match(last(),/pendant \*\*1 jour\*\*/);
+ assert.equal(await mod.tick(guild,{now:now+86400000+1000}),1);assert.deepEqual(calls.at(-1),['unban',members.low.id]);
+ await send(members.lead,'=bl 123456789012345678');assert.match(last(),/raison/);
+ await send(members.lead,'=bl 123456789012345678 arnaque');assert.ok(a.state().schoolBlacklist['123456789012345678']);
+ await send(members.lead,'=unban 123456789012345678');assert.match(last(),/=unbl/);
+ assert.equal(await mod.joined({id:'123456789012345678',guild,ban:async()=>calls.push(['reban','123456789012345678'])}),true);assert.deepEqual(calls.at(-1),['reban','123456789012345678']);
+ await send(members.lead,'=bl liste');assert.match(last(),/arnaque/);
+ await send(members.lead,'=unbl 123456789012345678');assert.ok(!a.state().schoolBlacklist['123456789012345678']);
+ await send(members.staff,`=kick <@${members.low.id}> insultes`);assert.deepEqual(calls.at(-1),['kick',members.low.id]);
+ await send(members.staff,`=casier <@${members.low.id}>`);assert.match(last(),/👢 Expulsion[\s\S]*insultes/);assert.match(last(),/🔨 Ban/);assert.match(last(),/🔇 Mute/);
+});

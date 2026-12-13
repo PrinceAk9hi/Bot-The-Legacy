@@ -426,6 +426,7 @@ async function message(m){
  if(await require('./qgDiagnostic').command(m))return;
  if(await require('./qgCasinoExtras').command(m))return;
  if(await require('./qgInactivity').command(m))return;
+ if(await require('./qgModeration').command(m))return;
  if(await require('./qgPresence').command(m))return;
  if(await require('./qgTicketRating').command(m))return;
  if(await require('./qgBackup').command(m))return;
@@ -470,7 +471,7 @@ function register(client){
   if(event===Events.InteractionCreate&&require('./journal').owns(first))return emit.call(this,event,...args);
   if(event===Events.InteractionCreate){interaction(first).catch(async e=>{report(e);const p={content:'❌ '+e.message,flags:MessageFlags.Ephemeral};await(first.deferred&&first.isChatInputCommand?.()&&!first.replied?first.editReply({content:p.content}):first.deferred||first.replied?first.followUp(p):first.reply(p)).catch(report);});return true;}
   if(event===Events.MessageReactionAdd||event===Events.MessageReactionRemove){guarded(()=>serial('reaction:'+args[1].id,async()=>{if(event===Events.MessageReactionAdd&&await require('./qgCommunityPolicy').reaction(first,args[1]))return;await reaction(first,args[1],event===Events.MessageReactionAdd);}));return true;}
-  if(event===Events.GuildMemberAdd||event===Events.GuildMemberRemove){if(event===Events.GuildMemberAdd){require('./qgInvites').joined(first);guarded(require('./qgSecurity').joined,first);}guarded(memberEvent,first,event===Events.GuildMemberAdd);return true;}
+  if(event===Events.GuildMemberAdd||event===Events.GuildMemberRemove){if(event===Events.GuildMemberAdd){require('./qgInvites').joined(first);guarded(require('./qgSecurity').joined,first);guarded(require('./qgModeration').joined,first);}guarded(memberEvent,first,event===Events.GuildMemberAdd);return true;}
   if(event===Events.VoiceStateUpdate){guarded(require('./qgConferences').voice,...args);guarded(require('./qgVoiceTools').voice,...args);guarded(require('./qgVoiceReception').voice,...args);guarded(require('./qgAnimationLive').voice,...args);guarded(require('./qgInterviews').tick,first.guild);guarded(require('./qgMemberMetrics').voice,...args);require('./qgLevels').resetVoice(first.id);guarded(voice,...args);guarded(voiceLog,...args);return true;}
   if(event===Events.GuildMemberUpdate){guarded(memberUpdate,...args);return true;}
   if(event===Events.MessageUpdate){guarded(require('./qgSecurity').message,args[1],{edited:true});guarded(require('./qgCommunityPolicy').message,args[1],true);guarded(messageChange,args[0],args[1],'edit');return true;}
@@ -514,6 +515,7 @@ function register(client){
   setInterval(()=>guarded(require('./qgHelp').tick,guild),60000).unref();
   setInterval(()=>guarded(require('./qgIgRecruitment').tick,guild),60000).unref();
   setInterval(()=>guarded(require('./qgInactivity').tick,guild),5*60000).unref();
+  setInterval(()=>guarded(require('./qgModeration').tick,guild),60000).unref();
   setInterval(()=>guarded(require('./qgMeetingRsvp').tick,guild),60000).unref();
   setInterval(()=>guarded(require('./qgTicketRating').tick,guild),5*60000).unref();
   setInterval(()=>guarded(require('./qgMonthlyRecap').tick,guild),5*60000).unref();

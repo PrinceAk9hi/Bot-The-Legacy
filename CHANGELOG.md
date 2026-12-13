@@ -6,6 +6,14 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 131 — Commandes de modération
+
+- =warn, =mute/=unmute, =kick, =ban (définitif ou temporaire, débanni automatiquement)/=unban, =bl/=unbl/=bl liste
+  (blacklist : rebanni à son retour), =casier, =lock/=unlock, =slowmode. Même historique et mêmes droits que /sp :
+  Direction et Gestion Support ; ban et blacklist réservés à la Direction et au responsable Support. Impossible de
+  viser soi-même, la Direction ou un rôle égal ou supérieur. MP au membre sanctionné.
+- Ajouté : `systems/qgModeration.js`. Modifiés : `systems/qgServer.js`, `systems/qgSanctionPanel.js`, `systems/qgHelp.js`, tests.
+
 ## 130 — Panel SchoolRP toutes les 30 secondes
 
 - Panel SchoolRP, rôle XP x2 et temps de jeu mis à jour toutes les 30 secondes (au lieu de 3 minutes).

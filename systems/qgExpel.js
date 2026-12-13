@@ -6,7 +6,7 @@ const { randomUUID } = require('node:crypto');
 const a = require('../utils/qgAdmin');
 const config = require('../config/qg');
 
-const ROLE_KEYS = ['test', 'confirmed', 'expert', 'prestigious', 'senior', 'ticketsManagement', 'recruitmentManagement', 'animationManagement', 'networksManagement', 'rpManagement', 'casinoOperator', 'interviewWaiting'];
+const ROLE_KEYS = ['test', 'confirmed', 'expert', 'prestigious', 'senior', 'ticketsManagement', 'recruitmentManagement', 'animationManagement', 'networksManagement', 'rpManagement', 'casinoOperator', 'igRecruitmentManagement', 'interviewWaiting'];
 const pending = new Map();
 const embed = (title, text) => new EmbedBuilder().setColor(0xffffff).setTitle(title).setDescription(text).setFooter(require('../utils/qgBrand').footer());
 const allowedMentions = { parse: [], repliedUser: false };

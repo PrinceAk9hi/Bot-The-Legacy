@@ -4,7 +4,7 @@ const config = require('../config/qg');
 const layout = require('../config/qgSchoolLayout');
 const save = fn => update('qgServer', fn);
 const state = () => read('qgServer');
-const familyKeys = ['senior','prestigious','expert','confirmed','test','ticketsLead','recruitmentLead','animationLead','networksLead','ticketsManagement','recruitmentManagement','animationManagement','networksManagement'];
+const familyKeys = ['senior','prestigious','expert','confirmed','test','ticketsLead','recruitmentLead','animationLead','networksLead','ticketsManagement','recruitmentManagement','animationManagement','networksManagement','igRecruitmentLead','igRecruitmentManagement'];
 const accessRoles = (r,kind) => kind==='family' ? ['creator','globalManager','administrator',...familyKeys].map(k=>r[k]).filter(Boolean) : ['community','creator','globalManager','administrator',...familyKeys].map(k=>r[k]).filter(Boolean);
 const isFamily = member => { const r=state().schoolRoles||{};return ['creator','globalManager','administrator',...familyKeys].some(k=>r[k]&&member.roles.cache.has(r[k])); };
 async function voice(oldState,newState,client){

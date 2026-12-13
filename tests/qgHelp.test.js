@@ -60,7 +60,7 @@ test('rejoindre une gestion : emoji du badge de chaque rôle d’exécutant, dan
  assert.ok(fields.includes('<:rp_badge:77> Exécutant du RP'));assert.ok(fields.includes('🎰 Exécutant du Casino'));
  const options=p.components[0].toJSON().components[0].options;
  assert.deepEqual(options.find(o=>o.value==='rpManagement').emoji,{id:'77',name:'rp_badge',animated:false});
- assert.equal(options.length,6);assert.ok(options.some(o=>o.value==='casinoOperator'));
+ assert.equal(options.length,7);assert.ok(options.some(o=>o.value==='casinoOperator'));assert.ok(options.some(o=>o.value==='igRecruitmentManagement'&&o.label==='Exécutant Recrutement IG'));
 });
 
 test('/réunion : annonce à la fin de la programmation, une seule fois, barrée si annulée',async()=>{

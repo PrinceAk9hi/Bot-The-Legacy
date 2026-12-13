@@ -14,6 +14,15 @@ async function discover(guild){
   if(!role)role=await guild.roles.create({name:'🎭・'+label,color:0xffffff,permissions:[],reason:'Gestion RP QG demandée'});
   a.save(s=>{s.schoolRoles[key]=role.id;});
  }
+ // Pôle Recrutement IG (en jeu) : exécutant et responsable.
+ const ig=n=>/recrutementig|recrutementingame|recrutementenjeu/.test(n);
+ for(const [key,lead,name] of [['igRecruitmentManagement',false,'🎮・Exécutant Recrutement IG'],['igRecruitmentLead',true,'🎮・Responsable Recrutement IG']]){
+  if(guild.roles.cache.has(a.state().schoolRoles?.[key]))continue;
+  const matches=guild.roles.cache.filter(r=>!r.managed&&ig(normalize(r.name))&&normalize(r.name).includes('responsable')===lead);
+  if(matches.size>1)throw Error(`Plusieurs rôles ${name} : association manuelle nécessaire.`);
+  const role=matches.first()||await guild.roles.create({name,color:0xffffff,permissions:[],reason:'Pôle Recrutement IG'});
+  a.save(s=>{s.schoolRoles[key]=role.id;});
+ }
  for(const [key,label] of [['interviewWaiting','Attente entretien'],['recruitmentRefused','Membre refusé'],['rpPrison','Prison']]){
   if(guild.roles.cache.has(a.state().schoolRoles?.[key]))continue;
   const matches=guild.roles.cache.filter(r=>!r.managed&&normalize(r.name)===normalize(label));

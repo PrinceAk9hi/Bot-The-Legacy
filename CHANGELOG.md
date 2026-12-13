@@ -6,6 +6,16 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 115 — Nouveau pôle Recrutement IG (en jeu)
+
+- Panel « Devenir exécutant » : septième équipe « Exécutant Recrutement IG » (🎮), avec candidature, responsable
+  pingé, places libres, effectif, rôle d'exécutant donné automatiquement au responsable, retrait de famille, rang
+  Roblox des exécutants et accès aux vocaux famille.
+- Rôles retrouvés par leur nom (« Recrutement IG », « Recrutement in game », « Recrutement en jeu » ; « Responsable »
+  pour le responsable), sinon créés : « 🎮・Exécutant Recrutement IG » et « 🎮・Responsable Recrutement IG ».
+- Modifiés : `utils/qgAdmin.js`, `systems/qgPanels.js`, `systems/qgSchoolApplications.js`, `systems/qgCommunityUpgrade.js`,
+  `systems/qgExpel.js`, `utils/qgRoblox.js`, `systems/qgSchoolVoice.js`, tests.
+
 ## 114 — Commandes =test, =confirmé, =expert, =senior, =prestigieux, =grades
 
 - =test, =confirmé (ou =confirme), =expert, =senior, =prestigieux : nombre de membres du grade et la liste, en petit,

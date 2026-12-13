@@ -13,7 +13,7 @@ const RANK_NAMES = { confirmed: 'Membre confirmé', management: 'Membre gestion'
 const PROTECTED_FROM = 9; // Manager et au-dessus
 const FAMILY_ABOVE_TEST = ['confirmed', 'expert', 'prestigious', 'senior'];
 // Rôles Exécutant (anciennement « Gestion »).
-const EXECUTIVE_KEYS = ['ticketsManagement', 'recruitmentManagement', 'animationManagement', 'networksManagement', 'rpManagement', 'casinoOperator'];
+const EXECUTIVE_KEYS = ['ticketsManagement', 'recruitmentManagement', 'animationManagement', 'networksManagement', 'rpManagement', 'casinoOperator', 'igRecruitmentManagement'];
 
 let login = null, rolesCache = null;
 async function ensureLogin() {

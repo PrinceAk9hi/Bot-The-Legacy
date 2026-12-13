@@ -6,6 +6,13 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 121 — Rôle Absent retiré à la fin de l'absence
+
+- La synchronisation du rôle Absent (chaque minute) ne regardait que les membres en mémoire et s'arrêtait à la première
+  erreur. Elle parcourt maintenant tous les membres du serveur, traite chaque membre à part, et retire le rôle dès
+  que la date de fin est passée (ou à l'annulation). =diagnostic signale aussi un rôle Absent placé au-dessus du bot.
+- Modifiés : `systems/qgSchoolFamily.js`, `systems/qgDiagnostic.js`, tests.
+
 ## 120 — Suivi d'inactivité
 
 - Membres de la famille sans message ni présence en vocal depuis 7 jours (config.inactivityDays) : alerte chaque jour à

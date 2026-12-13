@@ -120,11 +120,17 @@ async function syncAbsenceRoles(guild){
  syncing=(async()=>{expireAbsences();const data=read('qgServer'),roleId=data.schoolRoles?.absent;if(!roleId)return;
  const role=await guild.roles.fetch(roleId);if(!role?.editable)throw Error('Le rôle Absent est absent ou trop haut pour le bot.');
  const records=Object.values(data.schoolAbsences||{}),now=Date.now();
- const ids=new Set([...records.map(r=>r.memberId),...role.members.keys()]);
- for(const id of ids){const member=await guild.members.fetch(id).catch(e=>{if(e.code===10007)return null;throw e;});if(!member)continue;
- const active=records.some(r=>r.memberId===id&&r.status==='active'&&r.start<=now&&r.end+86400000>now);
- if(active&&!member.roles.cache.has(roleId))await member.roles.add(roleId,'Absence déclarée en cours');
- if(!active&&member.roles.cache.has(roleId))await member.roles.remove(roleId,'Absence terminée ou annulée');
+ // Tous les membres du serveur qui ont le rôle (pas seulement ceux en mémoire), plus ceux qui ont une absence.
+ const all=await require('../utils/qgMembers')(guild).catch(()=>null)||guild.members.cache||new Map();
+ const ids=new Set([...records.map(r=>r.memberId),...[...(all.values?.()||[])].filter(m=>m.roles.cache.has(roleId)).map(m=>m.id)]);
+ for(const id of ids){
+  // Chaque membre à part : une erreur sur l'un n'empêche pas de traiter les autres.
+  try{
+   const member=all.get?.(id)||await guild.members.fetch(id).catch(e=>{if(e.code===10007)return null;throw e;});if(!member)continue;
+   const active=records.some(r=>r.memberId===id&&r.status==='active'&&r.start<=now&&r.end+86400000>now);
+   if(active&&!member.roles.cache.has(roleId))await member.roles.add(roleId,'Absence déclarée en cours');
+   if(!active&&member.roles.cache.has(roleId))await member.roles.remove(roleId,'Absence terminée ou annulée');
+  }catch(e){console.error('Rôle Absent ('+id+') :',e.code||e.message);}
  }})();try{await syncing;}finally{syncing=null;}
 }
-module.exports = { panel, handle, expireAbsences, syncAbsenceRoles, _test: { family, familyKeys, familyNames } };
+module.exports = { panel, handle, expireAbsences, syncAbsenceRoles, _sync: syncAbsenceRoles, _test: { family, familyKeys, familyNames } };

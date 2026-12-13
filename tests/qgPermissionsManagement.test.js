@@ -495,3 +495,18 @@ test('inactivité : ni message ni vocal depuis 7 jours, absences exclues, alerte
  // 9 jours plus tard : dormeur (nouvelle période) et actif (inactif depuis le 19) sont signalés.
  assert.equal(await ina.tick(guild,{now:now+9*86400000}),2);assert.match(sent.at(-1).embeds[0].data.description,/<@dormeur>[sS]*|<@actif>/);
 });
+
+test('rôle Absent : retiré à la fin de l’absence, même pour un membre pas en mémoire, malgré une erreur sur un autre',async()=>{
+ const fam=require('../systems/qgSchoolFamily'),day=86400000,now=Date.now();
+ a.save(s=>{s.schoolRoles={absent:'abs'};s.schoolAbsences={
+  fini:{memberId:'fini',status:'active',start:now-10*day,end:now-2*day},
+  encours:{memberId:'encours',status:'active',start:now-day,end:now+3*day}};});
+ const removed=[],added=[];
+ const mem=(id,has,fail=false)=>({id,roles:{cache:new Map(has?[['abs',{}]]:[]),add:async()=>added.push(id),remove:async()=>{if(fail)throw Error('boom');removed.push(id);}}});
+ // « oublie » a le rôle sans absence ; « casse » provoque une erreur.
+ const members=new Collection([['casse',mem('casse',true,true)],['fini',mem('fini',true)],['encours',mem('encours',false)],['oublie',mem('oublie',true)]]);
+ const guild={id:config.guildId,roles:{fetch:async()=>({id:'abs',editable:true,members:new Map()})},members:{cache:members,fetch:async x=>x===undefined?members:members.get(x)}};
+ await fam.syncAbsenceRoles(guild);
+ assert.deepEqual(removed.sort(),['fini','oublie']);assert.deepEqual(added,['encours']);
+ assert.equal(a.state().schoolAbsences.fini.status,'ended');
+});

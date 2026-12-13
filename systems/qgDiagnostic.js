@@ -8,7 +8,7 @@ const {EmbedBuilder,PermissionFlagsBits:P,ChannelType:T}=require('discord.js');
 const a=require('../utils/qgAdmin'),config=require('../config/qg');
 
 const GUILD_PERMS=[['ManageRoles','Gérer les rôles'],['ManageChannels','Gérer les salons'],['KickMembers','Expulser des membres'],['ModerateMembers','Exclure temporairement des membres'],['MoveMembers','Déplacer des membres'],['MuteMembers','Rendre muet'],['ViewAuditLog','Voir les logs du serveur'],['ManageMessages','Gérer les messages'],['ManageWebhooks','Gérer les webhooks'],['MentionEveryone','Mentionner @everyone et tous les rôles']];
-const MANAGED_ROLES=['test','confirmed','expert','senior','prestigious','ticketsManagement','recruitmentManagement','igRecruitmentManagement','animationManagement','networksManagement','rpManagement','casinoOperator','warning1','warning2','lastChance','interviewWaiting','recruitmentRefused','community','memberOfWeek','separatorGrade'];
+const MANAGED_ROLES=['test','confirmed','expert','senior','prestigious','ticketsManagement','recruitmentManagement','igRecruitmentManagement','animationManagement','networksManagement','rpManagement','casinoOperator','warning1','warning2','lastChance','interviewWaiting','recruitmentRefused','community','memberOfWeek','separatorGrade','absent','casinoKing'];
 const PING_ROLES=[['1561363081018474626','Rôle de la famille (annonces d’animation, réunions)'],...['ticketsLead','recruitmentLead','igRecruitmentLead','animationLead','networksLead','rpLead','casinoLead','interviewWaiting'].map(k=>[k,null])];
 // Salons utilisés par le bot : [id ou clé de configuration, nom, type attendu].
 const text='text',voice='voice';

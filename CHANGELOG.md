@@ -6,6 +6,12 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 124 — Jeu SchoolRP reconnu exactement
+
+- Le lien de partage du jeu SchoolRP est converti une fois par le bot (avec son compte Roblox) en identifiants du jeu,
+  gardés dans l'état. Panel SchoolRP, =enjeu et activité reconnaissent le jeu par ses identifiants ; le nom reste le secours.
+- Modifiés : `systems/qgPresence.js`, tests.
+
 ## 123 — Panel SchoolRP et temps de jeu compté comme activité
 
 - Toutes les 3 minutes, le bot regarde qui est sur SchoolRP (comptes Roblox de la vérification) et tient à jour un panel

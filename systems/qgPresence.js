@@ -5,6 +5,30 @@
 const {EmbedBuilder}=require('discord.js');
 const a=require('../utils/qgAdmin'),config=require('../config/qg');
 const SCHOOL=/school/i;
+// Lien de partage du jeu SchoolRP donné par la Direction : le bot le convertit une fois (avec son compte Roblox) en
+// identifiants du jeu, gardés dans l'état, pour une détection exacte. Le nom du jeu reste la solution de secours.
+const SHARE_CODE='8f4fd72ee5c7be428f075dec47689467';
+function game(s=a.state()){return s.schoolRpGame||{};}
+async function resolveGame(http=fetch){
+ if(game().code===SHARE_CODE&&(game().placeId||game().universeId))return game();
+ const cookie=process.env.ROBLOX_COOKIE;if(!cookie)return game();
+ const body=JSON.stringify({linkId:SHARE_CODE,linkType:'ExperienceDetails'});let csrf='';
+ for(let attempt=0;attempt<2;attempt++){
+  const r=await http('https://apis.roblox.com/sharelinks/v1/resolve-link',{method:'POST',headers:{'content-type':'application/json',cookie:'.ROBLOSECURITY='+cookie,...(csrf?{'x-csrf-token':csrf}:{})},body,signal:AbortSignal.timeout(10000)});
+  if(r.status===403&&r.headers?.get?.('x-csrf-token')&&!csrf){csrf=r.headers.get('x-csrf-token');continue;}
+  if(!r.ok)return game();
+  const d=(await r.json()).experienceDetailsInviteData||{};
+  if(d.placeId||d.universeId)a.save(s=>{s.schoolRpGame={code:SHARE_CODE,placeId:String(d.placeId||''),universeId:String(d.universeId||'')};});
+  return game();
+ }
+ return game();
+}
+function isSchool(p,g=game()){
+ if(p.userPresenceType!==2)return false;
+ if(g.placeId&&(String(p.rootPlaceId)===g.placeId||String(p.placeId)===g.placeId))return true;
+ if(g.universeId&&String(p.universeId)===g.universeId)return true;
+ return (Number(config.schoolRpPlaceId)&&Number(p.rootPlaceId)===Number(config.schoolRpPlaceId))||SCHOOL.test(p.lastLocation||'');
+}
 
 function robloxOf(id,s=a.state()){const v=s.schoolEntryVerification?.[id]?.robloxId;return /^\d+$/.test(String(v||''))?String(v):null;}
 // Présences Roblox par lots de 100 ; jeton CSRF demandé par Roblox quand le cookie est utilisé.
@@ -27,8 +51,7 @@ function group(list,members){
  const school=[],game=[],online=[];
  for(const p of list){
   const m=members.get(p.discordId),name=m?`<@${p.discordId}>`:p.discordId;
-  const place=Number(config.schoolRpPlaceId);
-  if(p.userPresenceType===2&&((place&&Number(p.rootPlaceId)===place)||SCHOOL.test(p.lastLocation||'')))school.push(name);
+  if(isSchool(p))school.push(name);
   else if(p.userPresenceType===2)game.push(`${name}${p.lastLocation?` · ${p.lastLocation}`:''}`);
   else if(p.userPresenceType===1)online.push(name);
  }
@@ -45,13 +68,14 @@ async function command(m,{http=fetch}={}){
  const links=[...members.values()].filter(x=>!x.user?.bot&&family(x)).map(x=>[x.id,robloxOf(x.id)]).filter(([,r])=>r);
  try{
   const byRoblox=new Map(links.map(([d,r])=>[r,d]));
+  await resolveGame(http).catch(()=>{});
   const list=(await presences(links.map(([,r])=>r),http)).map(p=>({...p,discordId:byRoblox.get(String(p.userId))}));
   await m.reply({embeds:[payload(group(list,members))],allowedMentions:{parse:[]}});
  }catch(e){await m.reply({content:e.message,allowedMentions:{parse:[]}});}
  return true;
 }
 const PANEL_CHANNEL='1581474135530279032',POLL=3*60000;
-const onSchool=p=>p.userPresenceType===2&&((Number(config.schoolRpPlaceId)&&Number(p.rootPlaceId)===Number(config.schoolRpPlaceId))||SCHOOL.test(p.lastLocation||''));
+const onSchool=p=>isSchool(p);
 // Temps sur SchoolRP ajouté à l'activité du jour (gameMs), comme les messages et le vocal.
 function credit(ids,ms,now=Date.now()){
  if(!ids.length||ms<=0)return;
@@ -67,6 +91,7 @@ let last=0;
 async function tick(guild,{now=Date.now(),http=fetch}={}){
  if(guild.id!==config.guildId||now-last<POLL-5000)return null;
  const elapsed=last?Math.min(now-last,2*POLL):0;last=now;
+ await resolveGame(http).catch(()=>{});
  const s=a.state(),members=await require('../utils/qgMembers')(guild);
  const links=[...members.values()].filter(x=>!x.user?.bot).map(x=>[x.id,robloxOf(x.id,s)]).filter(([,r])=>r);
  if(!links.length)return[];
@@ -88,4 +113,4 @@ async function panel(guild,players,now){
  if(msg)await msg.edit(p);else msg=await ch.send(p);
  a.save(x=>{x.schoolRpPresence.messageId=msg.id;});
 }
-module.exports={command,tick,PANEL_CHANNEL,_test:{presences,group,payload,panelPayload,credit,onSchool,reset:()=>{last=0;}}};
+module.exports={command,tick,PANEL_CHANNEL,_test:{resolveGame,isSchool,presences,group,payload,panelPayload,credit,onSchool,reset:()=>{last=0;}}};

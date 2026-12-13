@@ -588,3 +588,16 @@ test('SchoolRP : panel en direct dans le salon dédié, temps de jeu compté com
  assert.equal(a.state().schoolRpPresence.since.a,now,'heure d’arrivée conservée');
  assert.ok(require('fs').readFileSync(require.resolve('../systems/qgInactivity'),'utf8').includes('(r.gameMs||0)>0'));
 });
+
+test('SchoolRP : lien de partage converti en identifiants du jeu, détection exacte même sans « school » dans le nom',async()=>{
+ const pr=require('../systems/qgPresence');a.save(s=>{delete s.schoolRpGame;});
+ const old=process.env.ROBLOX_COOKIE;process.env.ROBLOX_COOKIE='c';let n=0;
+ const http=async(url,o)=>{n++;if(!o.headers['x-csrf-token'])return{status:403,ok:false,headers:{get:()=>'tok'}};assert.match(o.body,/8f4fd72ee5c7be428f075dec47689467/);return{ok:true,status:200,json:async()=>({experienceDetailsInviteData:{placeId:111,universeId:222}})};};
+ try{assert.deepEqual(await pr._test.resolveGame(http),{code:'8f4fd72ee5c7be428f075dec47689467',placeId:'111',universeId:'222'});await pr._test.resolveGame(http);assert.equal(n,2,'une seule résolution');}
+ finally{if(old===undefined)delete process.env.ROBLOX_COOKIE;else process.env.ROBLOX_COOKIE=old;}
+ assert.equal(pr._test.isSchool({userPresenceType:2,rootPlaceId:111,lastLocation:'[🎄] Lycée RP'}),true);
+ assert.equal(pr._test.isSchool({userPresenceType:2,universeId:222}),true);
+ assert.equal(pr._test.isSchool({userPresenceType:2,rootPlaceId:5,lastLocation:'Brookhaven'}),false);
+ assert.equal(pr._test.isSchool({userPresenceType:1,rootPlaceId:111}),false);
+ a.save(s=>{delete s.schoolRpGame;});
+});

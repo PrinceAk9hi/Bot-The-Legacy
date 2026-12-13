@@ -6,6 +6,16 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 116 — Suivi du Recrutement IG et =diagnostic
+
+- =ig PseudoRoblox [note] (pôle Recrutement IG, Direction) : note un joueur abordé en jeu (pseudo vérifié sur Roblox,
+  pas de doublon pendant 30 jours). Le bot suit ce joueur : arrivée sur le Discord (compte de sa vérification),
+  candidature, acceptation ; l'exécutant reçoit un MP à l'arrivée et à l'acceptation. =ig liste : ses joueurs ;
+  =ig stats [jours] (responsable, Direction) : résultats par exécutant. Bilan chaque lundi à 9 h dans le journal.
+- =diagnostic (Direction) : permissions du bot, rôles au-dessus du rôle du bot, rôles non mentionnables, salons
+  utilisés par le bot introuvables ou sans les permissions nécessaires, salons de la configuration supprimés.
+- Ajoutés : `systems/qgIgRecruitment.js`, `systems/qgDiagnostic.js`. Modifiés : `systems/qgServer.js`, `systems/qgHelp.js`, tests.
+
 ## 115 — Nouveau pôle Recrutement IG (en jeu)
 
 - Panel « Devenir exécutant » : septième équipe « Exécutant Recrutement IG » (🎮), avec candidature, responsable

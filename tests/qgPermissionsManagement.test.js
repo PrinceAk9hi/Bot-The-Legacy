@@ -352,3 +352,49 @@ test('=test, =confirmé… : membres et nombre par grade ; =grades : tous les gr
  const all=gc._test.payload({},members,'all').toJSON().description;
  assert.match(all,/<@&rc> — \*\*1\*\* membre\n<@&rt> — \*\*2\*\* membres/);assert.match(all,/Total : 3 membres/);
 });
+
+test('Recrutement IG : =ig note un joueur Roblox, suivi jusqu’à l’acceptation, MP à l’exécutant, stats',async()=>{
+ const ig=require('../systems/qgIgRecruitment');
+ a.save(s=>{s.schoolRoles={igRecruitmentManagement:'exec-ig'};s.schoolIgRecruits={};s.schoolEntryVerification={};s.schoolFamilyRecruitment={};s.schoolFamilyMembership={};});
+ const http=async(url,o)=>({ok:true,json:async()=>({data:JSON.parse(o.body).usernames[0]==='Inconnu'?[]:[{id:777,name:'CoolPlayer'}]})});
+ assert.deepEqual(await ig._test.resolve('coolplayer',http),{id:'777',name:'CoolPlayer'});
+ // Note directe (sans réseau) puis suivi.
+ a.save(s=>{s.schoolIgRecruits={'777':{robloxId:'777',robloxName:'CoolPlayer',by:'exec',at:1000}};});
+ const dms=[];const guild={client:{users:{fetch:async()=>({send:async p=>dms.push(p.embeds[0].data.description)})}}};
+ assert.equal(await ig.sync(guild,{now:2000}),0);
+ a.save(s=>{s.schoolEntryVerification={disc1:{robloxId:'777'}};});
+ assert.equal(await ig.sync(guild,{now:3000}),1);assert.equal(a.state().schoolIgRecruits['777'].discordId,'disc1');assert.match(dms[0],/arrivée sur le Discord : <@disc1>/);
+ a.save(s=>{s.schoolFamilyRecruitment={disc1:{submittedAt:4000,status:'submitted'}};});
+ await ig.sync(guild,{now:5000});assert.equal(a.state().schoolIgRecruits['777'].appliedAt,4000);
+ a.save(s=>{s.schoolFamilyMembership={disc1:{active:true,joinedAt:6000}};});
+ await ig.sync(guild,{now:7000});assert.equal(a.state().schoolIgRecruits['777'].acceptedAt,6000);assert.match(dms.at(-1),/acceptée dans la famille/);
+ const st=ig.stats(7,8000).toJSON().description;
+ assert.match(st,/\*\*1\*\* joueur abordé · \*\*1\*\* sur le Discord · \*\*1\*\* candidature · \*\*1\*\* accepté/);assert.match(st,/<@exec> — 1 abordé/);
+ // Doublon refusé ; commande réservée au pôle.
+ const replies=[];const m=(id,roles,content)=>({guildId:config.guildId,content,author:{id,bot:false},member:{id,guild:{id:config.guildId,ownerId:'x'},roles:{cache:new Map(roles.map(r=>[r,{}]))}},guild:{id:config.guildId},reply:async p=>replies.push(p.content||p.embeds?.[0]?.data?.description)});
+ await ig.command(m('other',[],'=ig CoolPlayer'));assert.match(replies.at(-1),/réservée au pôle/);
+ const realFetch=global.fetch;global.fetch=http;
+ try{a.save(s=>{s.schoolIgRecruits['777'].at=Date.now();});await ig.command(m('exec2',['exec-ig'],'=ig CoolPlayer'));assert.match(replies.at(-1),/déjà été noté par <@exec>/);
+  await ig.command(m('exec2',['exec-ig'],'=ig Inconnu'));assert.match(replies.at(-1),/Aucun compte Roblox/);}
+ finally{global.fetch=realFetch;}
+});
+
+test('=diagnostic : permissions, rôles au-dessus du bot, rôles non mentionnables, salons introuvables',async()=>{
+ const diag=require('../systems/qgDiagnostic'),{PermissionsBitField:PB,PermissionFlagsBits:PF}=require('discord.js');
+ a.save(s=>{s.schoolRoles={test:'rt',confirmed:'rc',recruitmentLead:'rl'};s.schoolChannels={rankUp:'rk',old:'123456789012345678'};delete s.schoolBackupChannelId;});
+ const role=(id,pos,mentionable=true)=>({id,position:pos,mentionable});
+ const roles=new Collection([['rt',role('rt',1)],['rc',role('rc',9)],['rl',role('rl',2,false)],['1561363081018474626',role('1561363081018474626',1,true)]]);
+ const me={permissions:new PB(PF.ManageRoles|PF.ManageChannels),roles:{highest:{comparePositionTo:r=>5-r.position}}};
+ const okText={type:0,permissionsFor:()=>new PB(PF.ViewChannel|PF.SendMessages|PF.EmbedLinks|PF.ReadMessageHistory)};
+ const cache=new Collection([['rk',okText]]);
+ const guild={members:{fetchMe:async()=>me},roles:{cache},channels:{cache,fetch:async id=>cache.get(id)||null}};
+ guild.roles={cache:roles};
+ const r=await diag.report(guild),all=r.problems.join('\n');
+ assert.match(all,/Permissions du bot manquantes.*Expulser des membres/);
+ assert.match(all,/Rôles au-dessus du rôle du bot.*<@&rc>/);assert.ok(!/<@&rt>/.test(all.split('\n').find(l=>/au-dessus/.test(l))));
+ assert.match(all,/Rôles non mentionnables.*<@&rl>/);
+ assert.match(all,/Journal de la direction\*\* : salon introuvable/);
+ assert.match(all,/Salons de la configuration supprimés.*`old`/);
+ assert.ok(r.ok.some(o=>/Salons utilisés/.test(o))===false);
+ assert.match(diag.payload(r).toJSON().title,/points? à corriger/);
+});

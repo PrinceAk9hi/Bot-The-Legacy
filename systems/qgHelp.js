@@ -26,6 +26,8 @@ const PREFIX=[
   ['=familles','Membres présents dans une autre famille School.'],
   ['=test · =confirmé · =expert · =senior · =prestigieux','Membres de ce grade et leur nombre.'],
   ['=grades','Nombre de membres de chaque grade de la famille.'],
+  ['=ig PseudoRoblox','Recrutement IG : noter un joueur abordé en jeu (=ig liste, =ig stats).'],
+  ['=diagnostic','Vérifie les permissions, rôles et salons dont le bot a besoin (Direction).'],
   ['=statsrecrutement [jours]','Statistiques de recrutement (7 jours par défaut).'],
   ['=sauvegarde','Sauvegarde immédiate des données du bot (Direction).'],
   ['=restore','Restaure une sauvegarde : en réponse au fichier, sinon la plus récente (Direction).'],

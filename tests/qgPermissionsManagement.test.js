@@ -601,3 +601,17 @@ test('SchoolRP : lien de partage converti en identifiants du jeu, détection exa
  assert.equal(pr._test.isSchool({userPresenceType:1,rootPlaceId:111}),false);
  a.save(s=>{delete s.schoolRpGame;});
 });
+
+test('panel SchoolRP publié même si le cookie est refusé ou si personne n’a de compte lié',async()=>{
+ const pr=require('../systems/qgPresence'),now=Date.now();pr._test.reset();
+ a.save(s=>{s.schoolEntryVerification={a:{robloxId:'1'}};delete s.schoolRpPresence;s.schoolRpGame={code:'8f4fd72ee5c7be428f075dec47689467',placeId:'111'};});
+ const old=process.env.ROBLOX_COOKIE;process.env.ROBLOX_COOKIE='".ROBLOSECURITY=_|WARNING|abc"';const cookies=[];
+ const http=async(url,o)=>{cookies.push(o.headers.cookie||null);if(o.headers.cookie)return{status:401,ok:false,headers:{get:()=>null}};return{ok:true,status:200,json:async()=>({userPresences:[{userId:1,userPresenceType:2,rootPlaceId:111}]})};};
+ const members=new Collection([['a',{id:'a',user:{bot:false},roles:{cache:new Map()}}]]);
+ const posts=[];const guild={id:config.guildId,members:{cache:members,fetch:async()=>members},channels:{fetch:async()=>({isTextBased:()=>true,send:async p=>{posts.push(p);return{id:'m'};},messages:{fetch:async()=>null}})}};
+ try{await pr.tick(guild,{now,http});}finally{if(old===undefined)delete process.env.ROBLOX_COOKIE;else process.env.ROBLOX_COOKIE=old;}
+ assert.equal(cookies[0],'.ROBLOSECURITY=_|WARNING|abc','cookie nettoyé');assert.equal(cookies[1],null,'nouvel essai sans cookie');
+ assert.match(posts[0].embeds[0].data.description,/<@a>[\s\S]*cookie Roblox est refusé/);
+ pr._test.reset();a.save(s=>{s.schoolEntryVerification={};delete s.schoolRpPresence;});
+ await pr.tick(guild,{now:now+999999,http});assert.match(posts[1].embeds[0].data.description,/Aucun membre n’a de compte Roblox lié/);
+});

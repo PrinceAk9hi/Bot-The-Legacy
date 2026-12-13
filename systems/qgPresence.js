@@ -11,7 +11,7 @@ const SHARE_CODE='8f4fd72ee5c7be428f075dec47689467';
 function game(s=a.state()){return s.schoolRpGame||{};}
 async function resolveGame(http=fetch){
  if(game().code===SHARE_CODE&&(game().placeId||game().universeId))return game();
- const cookie=process.env.ROBLOX_COOKIE;if(!cookie)return game();
+ const cookie=cookieValue();if(!cookie)return game();
  const body=JSON.stringify({linkId:SHARE_CODE,linkType:'ExperienceDetails'});let csrf='';
  for(let attempt=0;attempt<2;attempt++){
   const r=await http('https://apis.roblox.com/sharelinks/v1/resolve-link',{method:'POST',headers:{'content-type':'application/json',cookie:'.ROBLOSECURITY='+cookie,...(csrf?{'x-csrf-token':csrf}:{})},body,signal:AbortSignal.timeout(10000)});
@@ -30,16 +30,18 @@ function isSchool(p,g=game()){
  return (Number(config.schoolRpPlaceId)&&Number(p.rootPlaceId)===Number(config.schoolRpPlaceId))||SCHOOL.test(p.lastLocation||'');
 }
 
+const cookieValue=()=>String(process.env.ROBLOX_COOKIE||'').trim().replace(/^["']|["']$/g,'').replace(/^\.ROBLOSECURITY=/i,'').trim();
 function robloxOf(id,s=a.state()){const v=s.schoolEntryVerification?.[id]?.robloxId;return /^\d+$/.test(String(v||''))?String(v):null;}
 // Présences Roblox par lots de 100 ; jeton CSRF demandé par Roblox quand le cookie est utilisé.
-async function presences(ids,http=fetch){
- const out=[],cookie=process.env.ROBLOX_COOKIE;let csrf='';
+async function presences(ids,http=fetch,cookie=cookieValue()){
+ const out=[];let csrf='';
  for(let n=0;n<ids.length;n+=100){
   const body=JSON.stringify({userIds:ids.slice(n,n+100).map(Number)});
   for(let attempt=0;attempt<2;attempt++){
    const headers={'content-type':'application/json',...(cookie?{cookie:'.ROBLOSECURITY='+cookie}:{}),...(csrf?{'x-csrf-token':csrf}:{})};
    const r=await http('https://presence.roblox.com/v1/presence/users',{method:'POST',headers,body,signal:AbortSignal.timeout(10000)});
    if(r.status===403&&r.headers?.get?.('x-csrf-token')&&!csrf){csrf=r.headers.get('x-csrf-token');continue;}
+   if(r.status===401&&cookie){presences.cookieRefused=true;return presences(ids,http,'');}
    if(!r.ok)throw Error('Roblox ne répond pas ('+r.status+'), réessaie dans un instant.');
    out.push(...((await r.json()).userPresences||[]));break;
   }
@@ -82,10 +84,10 @@ function credit(ids,ms,now=Date.now()){
  const day=require('./qgMemberMetrics').day(now);
  a.save(s=>{s.schoolDailyActivity||={};for(const id of ids){const d=s.schoolDailyActivity[id]||={};const r=d[day]||={voiceMs:0,messages:0};r.gameMs=(r.gameMs||0)+ms;}});
 }
-function panelPayload(players,now=Date.now()){
+function panelPayload(players,now=Date.now(),note=''){
  const lines=players.map(p=>`<@${p.discordId}>${p.robloxName?` · \`${p.robloxName}\``:''} · depuis <t:${Math.floor(p.since/1000)}:R>`);
  return{embeds:[new EmbedBuilder().setColor(players.length?0x2ecc71:0x95a5a6).setTitle(`🏫 En jeu sur SchoolRP · ${players.length}`)
-  .setDescription(`${lines.join('\n')||'Personne du serveur n’est sur SchoolRP pour le moment.'}\n\n-# Mis à jour <t:${Math.floor(now/1000)}:R> · comptes Roblox de la vérification.`.slice(0,4000)).setFooter(require('../utils/qgBrand').footer())],allowedMentions:{parse:[]}};
+  .setDescription(`${lines.join('\n')||'Personne du serveur n’est sur SchoolRP pour le moment.'}${note?`\n\n⚠️ ${note}`:''}\n\n-# Mis à jour <t:${Math.floor(now/1000)}:R> · comptes Roblox de la vérification.`.slice(0,4000)).setFooter(require('../utils/qgBrand').footer())],allowedMentions:{parse:[]}};
 }
 let last=0;
 async function tick(guild,{now=Date.now(),http=fetch}={}){
@@ -94,23 +96,26 @@ async function tick(guild,{now=Date.now(),http=fetch}={}){
  await resolveGame(http).catch(()=>{});
  const s=a.state(),members=await require('../utils/qgMembers')(guild);
  const links=[...members.values()].filter(x=>!x.user?.bot).map(x=>[x.id,robloxOf(x.id,s)]).filter(([,r])=>r);
- if(!links.length)return[];
- const byRoblox=new Map(links.map(([d,r])=>[r,d]));
- const playing=(await presences(links.map(([,r])=>r),http)).filter(onSchool).map(p=>({discordId:byRoblox.get(String(p.userId)),robloxId:String(p.userId)})).filter(p=>p.discordId);
+ const byRoblox=new Map(links.map(([d,r])=>[r,d]));presences.cookieRefused=false;
+ let note='',list=[];
+ try{list=links.length?await presences(links.map(([,r])=>r),http):[];}catch(e){note=e.message;}
+ if(!links.length)note='Aucun membre n’a de compte Roblox lié (vérification).';
+ else if(presences.cookieRefused)note='Le cookie Roblox est refusé (expiré ou mal collé) : seuls les profils publics sont visibles.';
+ const playing=list.filter(onSchool).map(p=>({discordId:byRoblox.get(String(p.userId)),robloxId:String(p.userId)})).filter(p=>p.discordId);
  // Heure d'arrivée sur SchoolRP gardée tant que le joueur y reste.
  const prev=s.schoolRpPresence?.since||{},since={};
  for(const p of playing)since[p.discordId]=prev[p.discordId]||now;
  a.save(x=>{x.schoolRpPresence={...(x.schoolRpPresence||{}),since,at:now};});
  credit(playing.map(p=>p.discordId),elapsed,now);
  const players=playing.map(p=>({...p,since:since[p.discordId],robloxName:s.schoolEntryVerification?.[p.discordId]?.robloxName||null})).sort((x,y)=>x.since-y.since);
- await panel(guild,players,now).catch(e=>console.error('Panel SchoolRP :',e.code||e.message));
+ await panel(guild,players,now,note).catch(e=>console.error('Panel SchoolRP :',e.code||e.message));
  return players;
 }
-async function panel(guild,players,now){
- const ch=await guild.channels.fetch(PANEL_CHANNEL).catch(()=>null);if(!ch?.isTextBased?.())return;
- const p=panelPayload(players,now),rec=a.state().schoolRpPresence||{};
+async function panel(guild,players,now,note=''){
+ const ch=await guild.channels.fetch(PANEL_CHANNEL).catch(e=>{console.error('Panel SchoolRP : salon inaccessible',e.code||e.message);return null;});if(!ch?.isTextBased?.())return;
+ const p=panelPayload(players,now,note),rec=a.state().schoolRpPresence||{};
  let msg=rec.messageId?await ch.messages.fetch(rec.messageId).catch(()=>null):null;
  if(msg)await msg.edit(p);else msg=await ch.send(p);
- a.save(x=>{x.schoolRpPresence.messageId=msg.id;});
+ a.save(x=>{(x.schoolRpPresence||={}).messageId=msg.id;});
 }
 module.exports={command,tick,PANEL_CHANNEL,_test:{resolveGame,isSchool,presences,group,payload,panelPayload,credit,onSchool,reset:()=>{last=0;}}};

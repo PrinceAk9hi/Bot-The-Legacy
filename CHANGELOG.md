@@ -6,6 +6,13 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 125 — Panel SchoolRP toujours publié
+
+- Le panel ne s'affichait pas quand aucun compte Roblox n'était lié ou quand l'appel à Roblox échouait. Il est
+  maintenant toujours publié, avec la raison affichée dedans (cookie refusé, aucun compte lié, Roblox indisponible).
+- Cookie collé avec « .ROBLOSECURITY= » ou des guillemets nettoyé ; cookie refusé → nouvel essai sans cookie.
+- Modifiés : `systems/qgPresence.js`, tests.
+
 ## 124 — Jeu SchoolRP reconnu exactement
 
 - Le lien de partage du jeu SchoolRP est converti une fois par le bot (avec son compte Roblox) en identifiants du jeu,

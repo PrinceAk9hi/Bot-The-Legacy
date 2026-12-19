@@ -6,6 +6,12 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 133 — =acp avec les nouveaux grades Roblox
+
+- =acp refusait d'agir (« Plusieurs rangs Membre confirmé ») à cause des variantes + Gestion et + Recruteur. Le rang est
+  maintenant trouvé par son identifiant, puis par son nom exact.
+- Modifiés : `systems/qgAccept.js`, tests.
+
 ## 132 — Nouveaux grades de la communauté Roblox
 
 - Le rang « Membre gestion » n'existe plus : six rangs sont attribués selon les rôles Discord. Confirmé, ou Expert (aussi

@@ -4,7 +4,7 @@
 //
 // Variables Railway :
 //   QG_ROBLOX_GROUP_ID         facultatif : remplace le groupe de config/qg.js (1031372038)
-//   QG_ROBLOX_CONFIRMED_RANK   numéro du rang (1-254) ; sinon le rang nommé « Membre confirmé » est cherché
+//   QG_ROBLOX_CONFIRMED_RANK   numéro du rang (1-254) ; sinon le rang « Membre confirmé » du groupe (par identifiant, puis par nom)
 //   ROBLOX_COOKIE              compte Roblox du bot, autorisé à accepter les demandes et changer les rangs
 const a=require('../utils/qgAdmin'),config=require('../config/qg');
 const PATTERN=/^=acp(?:\s+(?:<@!?(\d{17,20})>|(\d{17,20})|@?([A-Za-z0-9_]{3,20})(?=\s|$)))?(?:\s+([\s\S]+))?$/i;
@@ -17,7 +17,8 @@ function parse(content){
  return{discordId:match[1]||match[2]||null,robloxName:match[3]||null,reason:(match[4]||'').trim().slice(0,800)};
 }
 
-// Rang cible : numéro imposé par variable, sinon le rôle du groupe nommé « Membre confirmé ».
+// Rang cible : numéro imposé par variable, sinon le rang « Membre confirmé » par son identifiant (utils/qgRoblox), puis
+// par son nom exact (les variantes « + Gestion », « + Recruteur » ne comptent pas).
 function confirmedRole(roles,env=process.env){
  const forced=Number(env.QG_ROBLOX_CONFIRMED_RANK);
  if(env.QG_ROBLOX_CONFIRMED_RANK){
@@ -25,7 +26,9 @@ function confirmedRole(roles,env=process.env){
   if(!Number.isInteger(forced)||forced<1||forced>254||!role)throw Error(`QG_ROBLOX_CONFIRMED_RANK (${env.QG_ROBLOX_CONFIRMED_RANK}) ne correspond à aucun rang du groupe.`);
   return role;
  }
- const matches=roles.filter(r=>normalize(r.name).includes('membreconfirme'));
+ const known=roles.find(r=>Number(r.id??r.ID)===require('../utils/qgRoblox').RANKS.confirmed.id);if(known)return known;
+ const exact=roles.filter(r=>normalize(r.name)==='membreconfirme');
+ const matches=exact.length?exact:roles.filter(r=>normalize(r.name).includes('membreconfirme'));
  if(matches.length!==1)throw Error(matches.length?'Plusieurs rangs « Membre confirmé » dans le groupe : renseigne QG_ROBLOX_CONFIRMED_RANK.':'Aucun rang « Membre confirmé » dans le groupe Roblox : renseigne QG_ROBLOX_CONFIRMED_RANK.');
  return matches[0];
 }

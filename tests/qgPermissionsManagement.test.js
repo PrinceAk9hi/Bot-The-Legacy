@@ -708,3 +708,11 @@ test('modération : droits, hiérarchie, mute, kick, ban temporaire, blacklist r
  await send(members.staff,`=kick <@${members.low.id}> insultes`);assert.deepEqual(calls.at(-1),['kick',members.low.id]);
  await send(members.staff,`=casier <@${members.low.id}>`);assert.match(last(),/👢 Expulsion[\s\S]*insultes/);assert.match(last(),/🔨 Ban/);assert.match(last(),/🔇 Mute/);
 });
+
+test('=acp : « Membre confirmé » trouvé malgré les grades + Gestion et + Recruteur',()=>{
+ const pick=require('../systems/qgAccept')._test.confirmedRole;
+ const roles=[{id:915890053,name:'Membre Confirmé + Gestion',rank:4},{id:928322298,name:'Membre confirmé + Gestion + Recruteur',rank:5},{id:916428040,name:'Membre confirmé',rank:3}];
+ assert.equal(pick(roles,{}).rank,3);
+ assert.equal(pick(roles.map(r=>r.rank===3?{...r,name:'Renommé'}:r),{}).rank,3,'par identifiant');
+ assert.equal(pick(roles.map(r=>({...r,id:r.rank})),{}).rank,3,'par nom exact');
+});

@@ -6,6 +6,14 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 132 — Nouveaux grades de la communauté Roblox
+
+- Le rang « Membre gestion » n'existe plus : six rangs sont attribués selon les rôles Discord. Confirmé, ou Expert (aussi
+  Prestigieux et Senior), seul, « + Gestion » (Exécutant ou Responsable) ou « + Gestion + Recruteur » (Recrutement, IG).
+- Variantes gestion et recruteur données une semaine après le rôle. Un Membre Test attend toujours sa confirmation.
+- Rangs reconnus par identifiant (renommage sans effet). Manager et Fondateur jamais modifiés.
+- Modifiés : `utils/qgRoblox.js`, tests.
+
 ## 131 — Commandes de modération
 
 - =warn, =mute/=unmute, =kick, =ban (définitif ou temporaire, débanni automatiquement)/=unban, =bl/=unbl/=bl liste

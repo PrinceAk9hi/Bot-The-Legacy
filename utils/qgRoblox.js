@@ -1,30 +1,50 @@
 // Communauté Roblox du QG (groupe 1031372038).
 // Le grade Roblox suit les rôles Discord :
 //  - Membre Test : la demande d'adhésion reste en attente ;
-//  - Membre Confirmé et grades supérieurs : demande acceptée, rang « Membre confirmé » ;
-//  - un rôle Exécutant : rang « Membre gestion », une semaine après l’obtention du rôle.
+//  - Membre Confirmé : demande acceptée, rang « Membre confirmé » ;
+//  - Membre Expert, Prestigieux et Senior : rang « Membre expert » ;
+//  - un rôle de gestion (Exécutant ou Responsable) : variante « + Gestion », une semaine après l’obtention du rôle ;
+//  - un rôle de recrutement (Recrutement ou Recrutement IG) : variante « + Gestion + Recruteur », même délai.
 // Les rangs Manager, Fondateur et Admin ne sont jamais modifiés par le bot.
 const noblox = require('noblox.js');
 const config = require('../config/qg');
 const a = require('./qgAdmin');
 
 const GROUP_ID = Number(config.robloxGroupId);
-const RANK_NAMES = { confirmed: 'Membre confirmé', management: 'Membre gestion' };
+// Rangs du groupe, reconnus par leur identifiant : les renommer ou les déplacer sur Roblox ne casse rien.
+const RANKS = {
+  confirmed: { id: 916428040, name: 'Membre confirmé' },
+  confirmedManagement: { id: 915890053, name: 'Membre Confirmé + Gestion' },
+  confirmedRecruiter: { id: 928322298, name: 'Membre confirmé + Gestion + Recruteur' },
+  expert: { id: 928628302, name: 'Membre expert' },
+  expertManagement: { id: 928154405, name: 'Membre expert + gestion' },
+  expertRecruiter: { id: 929272006, name: 'Membre Expert + gestion + recrutement' },
+};
+const RANK_NAMES = Object.fromEntries(Object.entries(RANKS).map(([k, r]) => [k, r.name]));
 const PROTECTED_FROM = 9; // Manager et au-dessus
-const FAMILY_ABOVE_TEST = ['confirmed', 'expert', 'prestigious', 'senior'];
-// Rôles Exécutant (anciennement « Gestion »).
-const EXECUTIVE_KEYS = ['ticketsManagement', 'recruitmentManagement', 'animationManagement', 'networksManagement', 'rpManagement', 'casinoOperator', 'igRecruitmentManagement'];
+const EXPERT_KEYS = ['expert', 'prestigious', 'senior'];
+const FAMILY_ABOVE_TEST = ['confirmed', ...EXPERT_KEYS];
+// Rôles de gestion : Exécutants et Responsables. Les équipes de recrutement donnent la variante « Recruteur ».
+const RECRUITER_KEYS = ['recruitmentManagement', 'recruitmentLead', 'igRecruitmentManagement', 'igRecruitmentLead'];
+const EXECUTIVE_KEYS = [...RECRUITER_KEYS, 'ticketsManagement', 'ticketsLead', 'animationManagement', 'animationLead',
+  'networksManagement', 'networksLead', 'rpManagement', 'rpLead', 'casinoOperator', 'casinoLead'];
 
-let login = null, rolesCache = null;
+const ROLES_TTL = 10 * 60000;
+let login = null, rolesCache = null, rolesAt = 0;
 async function ensureLogin() {
   if (!process.env.ROBLOX_COOKIE) throw Error('ROBLOX_COOKIE_MISSING');
   login ||= noblox.setCookie(process.env.ROBLOX_COOKIE).catch(e => { login = null; throw e; });
   return login;
 }
-async function rankNumber(name) {
-  rolesCache ||= noblox.getRoles(GROUP_ID).catch(e => { rolesCache = null; throw e; });
-  const role = (await rolesCache).find(r => r.name.toLowerCase() === name.toLowerCase());
-  if (!role) throw Error(`Rang Roblox « ${name} » introuvable dans le groupe.`);
+// Numéro actuel du rang (relu toutes les 10 minutes : il peut changer quand des rangs sont ajoutés).
+async function rankNumber(goal) {
+  if (!rolesCache || Date.now() - rolesAt > ROLES_TTL) {
+    rolesAt = Date.now();
+    rolesCache = noblox.getRoles(GROUP_ID).catch(e => { rolesCache = null; throw e; });
+  }
+  const role = (await rolesCache).find(r => Number(r.id ?? r.ID) === RANKS[goal].id);
+  if (!role) { rolesCache = null; throw Error(`Rang Roblox « ${RANKS[goal].name} » introuvable dans le groupe.`); }
+  if (role.rank >= PROTECTED_FROM) throw Error(`Rang Roblox « ${role.name} » au niveau de Manager ou au-dessus : non attribué par le bot.`);
   return role.rank;
 }
 
@@ -32,23 +52,21 @@ function robloxIdFor(memberId) {
   const id = a.state().schoolEntryVerification?.[memberId]?.robloxId;
   return /^\d+$/.test(String(id || '')) ? Number(id) : null;
 }
-// Le rang « Membre gestion » arrive une semaine après l'obtention du rôle d'exécutant (date enregistrée par
-// systems/qgRoleSince). Exécutant déjà en place avant cette règle (date inconnue) : rang immédiat.
+// Les variantes « + Gestion » arrivent une semaine après l'obtention du rôle (date enregistrée par
+// systems/qgRoleSince). Rôle déjà en place avant cette règle (date inconnue) : rang immédiat.
 const EXECUTIVE_DELAY = 7 * 86400000;
-function executiveSince(member) {
+function heldLongEnough(member, keys, now) {
   const r = a.state().schoolRoles || {}, since = require('../systems/qgRoleSince').since;
-  const dates = EXECUTIVE_KEYS.filter(k => r[k] && member.roles.cache.has(r[k])).map(k => since(member.id, r[k]));
-  if (!dates.length) return null;
-  return dates.some(d => !d) ? 0 : Math.min(...dates);
+  return keys.some(k => r[k] && member.roles.cache.has(r[k]) && now - (since(member.id, r[k]) || 0) >= EXECUTIVE_DELAY);
 }
 function target(member, now = Date.now()) {
   const r = a.state().schoolRoles || {};
   const has = keys => keys.some(k => r[k] && member.roles.cache.has(r[k]));
-  if (!has(['test', ...FAMILY_ABOVE_TEST])) return null;
-  const since = executiveSince(member);
-  if (since !== null && now - since >= EXECUTIVE_DELAY) return 'management';
-  if (has(FAMILY_ABOVE_TEST)) return 'confirmed';
-  return null; // Membre Test : on attend la confirmation
+  if (!has(FAMILY_ABOVE_TEST)) return null; // Membre Test : on attend la confirmation
+  const grade = has(EXPERT_KEYS) ? 'expert' : 'confirmed';
+  if (heldLongEnough(member, RECRUITER_KEYS, now)) return grade + 'Recruiter';
+  if (heldLongEnough(member, EXECUTIVE_KEYS, now)) return grade + 'Management';
+  return grade;
 }
 function record(memberId, data) {
   a.save(s => { s.schoolRobloxSync ||= {}; s.schoolRobloxSync[memberId] = { ...data, at: Date.now() }; });
@@ -64,7 +82,7 @@ async function sync(member) {
   return a.serial('qg-roblox:' + member.id, async () => {
     try {
       await ensureLogin();
-      const wanted = await rankNumber(RANK_NAMES[goal]);
+      const wanted = await rankNumber(goal);
       let current = Number(await noblox.getRankInGroup(GROUP_ID, robloxId));
       if (current >= PROTECTED_FROM) { record(member.id, { status: 'protected', goal, robloxId, rank: current }); return { status: 'protected' }; }
       if (current === 0) {
@@ -174,4 +192,4 @@ async function remind(guild, members, { api = noblox, send, now = Date.now() } =
   return sent;
 }
 
-module.exports = { EXECUTIVE_DELAY, sync, exile, memberChanged, tick, target, robloxIdFor, communityStatus, remind, GROUP_ID, RANK_NAMES };
+module.exports = { EXECUTIVE_DELAY, sync, exile, memberChanged, tick, target, robloxIdFor, communityStatus, remind, GROUP_ID, RANKS, RANK_NAMES };

@@ -399,15 +399,36 @@ test('=diagnostic : permissions, rôles au-dessus du bot, rôles non mentionnabl
  assert.match(diag.payload(r).toJSON().title,/points? à corriger/);
 });
 
-test('Roblox : rang « Membre gestion » une semaine après l’arrivée exécutant ; avant, rang confirmé',()=>{
+test('Roblox : grades de la communauté selon le grade, la gestion (après une semaine) et le recrutement',()=>{
  const rbx=require('../utils/qgRoblox'),day=86400000,now=100*day;
- a.save(s=>{s.schoolRoles={confirmed:'rc',test:'rt',rpManagement:'exec'};s.schoolRoleSince={nouveau:{exec:now-2*day},ancien:{exec:now-8*day}};});
- const m=(id,...r)=>({id,roles:{cache:new Map(r.map(x=>[x,{}]))}});
- assert.equal(rbx.target(m('nouveau','rc','exec'),now),'confirmed','moins d’une semaine : rang confirmé');
- assert.equal(rbx.target(m('ancien','rc','exec'),now),'management');
- assert.equal(rbx.target(m('nouveau','rc','exec'),now+6*day),'management','une semaine après : Membre gestion');
- assert.equal(rbx.target(m('inconnu','rc','exec'),now),'management','exécutant d’avant la règle : immédiat');
- assert.equal(rbx.target(m('nouveau','rt','exec'),now),null,'Membre Test exécutant depuis peu : en attente');
+ a.save(s=>{s.schoolRoles={confirmed:'rc',test:'rt',expert:'re',prestigious:'rp',senior:'rs',rpManagement:'exec',rpLead:'lead',recruitmentManagement:'rec',igRecruitmentManagement:'ig'};
+  s.schoolRoleSince={nouveau:{exec:now-2*day},ancien:{exec:now-8*day},mixte:{exec:now-30*day,rec:now-2*day}};});
+ const m=(id,...r)=>({id,roles:{cache:new Map(r.map(x=>[x,{}]))}}),t=(id,...r)=>rbx.target(m(id,...r),now);
+ assert.equal(t('x','rc'),'confirmed');
+ for(const grade of ['re','rp','rs'])assert.equal(t('x',grade),'expert');
+ assert.equal(t('x','rc','re'),'expert','le grade le plus haut compte');
+ assert.equal(t('nouveau','rc','exec'),'confirmed','moins d’une semaine : sans gestion');
+ assert.equal(rbx.target(m('nouveau','rc','exec'),now+6*day),'confirmedManagement');
+ assert.equal(t('ancien','rc','exec'),'confirmedManagement');assert.equal(t('ancien','re','exec'),'expertManagement');
+ assert.equal(t('inconnu','re','lead'),'expertManagement','responsable, date inconnue : immédiat');
+ assert.equal(t('inconnu','rc','rec'),'confirmedRecruiter');assert.equal(t('inconnu','re','ig'),'expertRecruiter');
+ assert.equal(t('mixte','re','exec','rec'),'expertManagement','recruteur depuis peu : gestion seulement');
+ assert.equal(rbx.target(m('mixte','re','exec','rec'),now+6*day),'expertRecruiter');
+ assert.equal(t('inconnu','rt','exec'),null,'Membre Test : en attente');
+});
+
+test('Roblox : rang trouvé par identifiant même renommé, Manager et Fondateur intouchables',async()=>{
+ const rbx=require('../utils/qgRoblox'),nob=require('noblox.js'),old={...nob},cookie=process.env.ROBLOX_COOKIE,set=[];
+ const ranks={1:3,2:9,3:10};
+ Object.assign(nob,{setCookie:async()=>({}),getRoles:async()=>[{id:929272006,name:'Nom changé',rank:8},{id:916428040,name:'Membre confirmé',rank:3}],getRankInGroup:async(g,u)=>ranks[u],setRank:async(g,u,r)=>{set.push([u,r]);}});
+ process.env.ROBLOX_COOKIE='c';
+ a.save(s=>{s.schoolRoles={expert:'re',recruitmentManagement:'rec'};s.schoolRoleSince={};s.schoolEntryVerification={u1:{robloxId:'1'},u2:{robloxId:'2'},u3:{robloxId:'3'}};});
+ const m=id=>({id,guild:{id:config.guildId},user:{bot:false,username:id},roles:{cache:new Map([['re',{}],['rec',{}]])}});
+ try{
+  assert.equal((await rbx.sync(m('u1'))).status,'synced');
+  assert.equal((await rbx.sync(m('u2'))).status,'protected');assert.equal((await rbx.sync(m('u3'))).status,'protected');
+  assert.deepEqual(set,[[1,8]]);
+ }finally{Object.assign(nob,old);if(cookie===undefined)delete process.env.ROBLOX_COOKIE;else process.env.ROBLOX_COOKIE=cookie;}
 });
 
 test('casino : jackpot alimenté par les pertes, duel atomique, classement de la semaine',()=>{

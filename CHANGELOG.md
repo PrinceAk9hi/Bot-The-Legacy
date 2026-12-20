@@ -6,6 +6,13 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 135 — Candidature avec MP fermés
+
+- Si le bot ne peut pas envoyer la première question en MP, la personne reçoit une explication pour ouvrir ses MP au lieu
+  d'une erreur en anglais, et sa candidature n'est plus bloquée. Les dossiers déjà bloqués sans réponse peuvent recommencer.
+- Partout ailleurs, un MP impossible est expliqué en français.
+- Modifiés : `systems/qgSchoolApplications.js`, `systems/qgServer.js`, tests.
+
 ## 134 — Cookie Roblox refusé signalé
 
 - Avec un cookie expiré, le panel SchoolRP affichait « Aucun membre en jeu » sans rien dire. Une alerte part maintenant dans

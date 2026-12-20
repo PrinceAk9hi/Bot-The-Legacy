@@ -95,3 +95,17 @@ test('ordre des grades : Membre Prestigieux est au-dessus de Membre Senior',()=>
  assert.equal(panel.plan(m.actor,prestigious,'derank').choice,'senior');
  assert.deepEqual(require('../systems/qgGrades').ranks,['test','confirmed','expert','senior','prestigious']);
 });
+
+test('candidature : MP fermés expliqués, dossier non bloqué, nouvel essai possible',async()=>{
+ const m=mock();a.save(s=>{s.schoolRecruitmentControl={open:true};s.schoolRoles.community='community';s.schoolFamilyRecruitment={};s.schoolFamilyRecruitmentArchive={};s.schoolEntryVerification={new:{stage:'accepted',acceptedAt:Date.now(),confirmedAt:Date.now(),robloxId:'123456'}};});
+ m.guild.roles.cache.set('community',role('community',1));m.member('new',['community']);
+ const apps=require('../systems/qgSchoolApplications'),replies=[],sent=[];let closed=true;
+ const click=()=>apps.beginFamilyRecruitment({guildId:m.guild.id,user:{id:'new',createDM:async()=>({send:async p=>{if(closed)throw Object.assign(Error('Cannot send messages to this user due to having no mutual guilds'),{code:50278});sent.push(p);}})},client:{guilds:{fetch:async()=>m.guild}},deferReply:async()=>{},editReply:async p=>replies.push(p)});
+ await click();assert.match(replies.at(-1),/Paramètres de confidentialité/);assert.equal(a.state().schoolFamilyRecruitment.new,undefined);
+ // Déjà bloqué avant la correction : dossier ouvert sans aucune réponse.
+ a.save(s=>{s.schoolFamilyRecruitment={new:{status:'in_progress',step:0,answers:[],createdAt:1}};});
+ closed=false;await click();assert.match(replies.at(-1),/première question/);assert.equal(sent.length,1);assert.equal(Object.keys(a.state().schoolFamilyRecruitmentArchive).length,0);
+ // Questionnaire commencé : toujours protégé.
+ a.save(s=>{Object.assign(s.schoolFamilyRecruitment.new,{step:1,answers:['x']});});
+ await click();assert.match(replies.at(-1),/déjà une candidature active/);assert.equal(sent.length,1);
+});

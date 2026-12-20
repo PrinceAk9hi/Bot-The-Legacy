@@ -58,6 +58,9 @@ function verificationRequired(member) {
   return `${reason ? reason + '\n' : ''}Termine d’abord ta vérification${channelId ? ` dans <#${channelId}>` : ' dans le salon règlement'} : confirme ton profil Roblox, puis la lecture du règlement. Tu pourras ensuite déposer ta candidature famille.`;
 }
 
+const DM_CLOSED = '📪 Je ne peux pas t’envoyer de message privé, et la candidature se passe en MP.\n\n**Pour l’activer :** clic droit (ou appui long) sur le serveur → **Paramètres de confidentialité** → active **Messages privés**. Vérifie aussi que tu n’as pas bloqué le bot, puis reclique sur le bouton.';
+// Questionnaire ouvert sans aucune réponse (première question jamais reçue, par exemple) : on peut recommencer.
+const untouched = app => app?.status === 'in_progress' && !app.step && !app.answers?.length;
 async function beginFamilyRecruitment(i) {
   await i.deferReply({ flags: MessageFlags.Ephemeral });
   if (i.guildId !== config.guildId) return i.editReply('Action disponible uniquement sur le QG.');
@@ -65,14 +68,21 @@ async function beginFamilyRecruitment(i) {
   if (!verifiedForRecruitment(member)) return i.editReply(verificationRequired(member));
   if (inFamily(member)) return i.editReply('Tu fais déjà partie de la famille. Utilise le panel des gestions pour rejoindre une équipe.');
   const active = state().schoolFamilyRecruitment || {};
-  if (active[i.user.id] && ['in_progress', 'submitted', 'in_review', 'waiting_interview'].includes(active[i.user.id].status)) return i.editReply('Tu as déjà une candidature active. Vérifie tes MP ou le suivi fourni par l’équipe.');
+  if (active[i.user.id] && !untouched(active[i.user.id]) && ['in_progress', 'submitted', 'in_review', 'waiting_interview'].includes(active[i.user.id].status)) return i.editReply('Tu as déjà une candidature active. Vérifie tes MP ou le suivi fourni par l’équipe.');
   if (!require('./qgRecruitmentControl').status().open) return i.editReply(require('./qgRecruitmentControl').CLOSED);
   const dm = await i.user.createDM().catch(() => null);
-  if (!dm) return i.editReply('Je ne peux pas t’envoyer de MP. Active les messages privés du serveur et réessaie.');
+  if (!dm) return i.editReply(DM_CLOSED);
   if (!require('./qgRecruitmentControl').status().open) return i.editReply(require('./qgRecruitmentControl').CLOSED);
   const app = { applicantId: i.user.id, status: 'in_progress', step: 0, questions: familyQuestions, answers: [], answerDurations: [], questionStartedAt: Date.now(), createdAt: Date.now(), guildId: i.guildId };
-  save(s => { s.schoolFamilyRecruitment ||= {}; const previous=s.schoolFamilyRecruitment[i.user.id]; if(previous){s.schoolFamilyRecruitmentArchive||={};s.schoolFamilyRecruitmentArchive[i.user.id+':'+previous.createdAt]=previous;} s.schoolFamilyRecruitment[i.user.id] = app; });
-  await dm.send({ embeds: [embed(`Candidature famille • 1/${familyQuestions.length}`, require('../config/qgFamily').conditions + '\n\n' + familyQuestions[0] + '\n\nRéponds directement à ce message. Écris `annuler` pour arrêter la candidature.')] });
+  save(s => { s.schoolFamilyRecruitment ||= {}; const previous=s.schoolFamilyRecruitment[i.user.id]; if(previous&&!untouched(previous)){s.schoolFamilyRecruitmentArchive||={};s.schoolFamilyRecruitmentArchive[i.user.id+':'+previous.createdAt]=previous;} s.schoolFamilyRecruitment[i.user.id] = app; });
+  try {
+    await dm.send({ embeds: [embed(`Candidature famille • 1/${familyQuestions.length}`, require('../config/qgFamily').conditions + '\n\n' + familyQuestions[0] + '\n\nRéponds directement à ce message. Écris `annuler` pour arrêter la candidature.')] });
+  } catch (e) {
+    // MP refusé : la candidature est annulée, sinon la personne resterait bloquée avec un dossier actif.
+    save(s => { const cur = s.schoolFamilyRecruitment?.[i.user.id]; if (cur?.createdAt === app.createdAt && untouched(cur)) delete s.schoolFamilyRecruitment[i.user.id]; });
+    if (![50007, 50278].includes(e.code)) throw e;
+    return i.editReply(DM_CLOSED);
+  }
   return i.editReply('📩 Je t’ai envoyé la première question en message privé.');
 }
 

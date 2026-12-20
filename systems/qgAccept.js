@@ -43,7 +43,7 @@ function groupId(env=process.env,fallback=config.robloxGroupId){
 let session=null;
 function robloxApi(){
  const noblox=require('noblox.js');
- const login=async()=>{if(!process.env.ROBLOX_COOKIE)throw Error('ROBLOX_COOKIE absent : le bot ne peut pas agir sur Roblox.');session||=noblox.setCookie(process.env.ROBLOX_COOKIE).catch(e=>{session=null;throw Error('Connexion Roblox impossible : cookie invalide ou expiré.');});await session;};
+ const login=async()=>{if(!process.env.ROBLOX_COOKIE)throw Error('ROBLOX_COOKIE absent : le bot ne peut pas agir sur Roblox.');session||=noblox.setCookie(require('../utils/robloxCookie').cookie()).catch(e=>{session=null;throw Error('Connexion Roblox impossible : cookie invalide ou expiré.');});await session;};
  return{
   async rank(group,user){await login();return Number(await noblox.getRankInGroup(group,user));},
   async joinRequest(group,user){await login();try{return await noblox.getJoinRequest(group,user);}catch(e){if(/404|not found/i.test(String(e?.message||e)))return null;throw e;}},

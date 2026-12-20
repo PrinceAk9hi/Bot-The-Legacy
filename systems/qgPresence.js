@@ -30,7 +30,8 @@ function isSchool(p,g=game()){
  return (Number(config.schoolRpPlaceId)&&Number(p.rootPlaceId)===Number(config.schoolRpPlaceId))||SCHOOL.test(p.lastLocation||'');
 }
 
-const cookieValue=()=>String(process.env.ROBLOX_COOKIE||'').trim().replace(/^["']|["']$/g,'').replace(/^\.ROBLOSECURITY=/i,'').trim();
+const cookieValue=()=>require('../utils/robloxCookie').cookie();
+const REFUSED='Le cookie Roblox du bot est refusé (expiré ou mal collé) : il ne voit plus dans quel jeu sont les membres. Remets un cookie valide dans la variable `ROBLOX_COOKIE` de Railway.';
 function robloxOf(id,s=a.state()){const v=s.schoolEntryVerification?.[id]?.robloxId;return /^\d+$/.test(String(v||''))?String(v):null;}
 // Présences Roblox par lots de 50 (Roblox refuse au-delà : erreur 400) ; jeton CSRF demandé par Roblox quand le cookie est utilisé.
 async function presences(ids,http=fetch,cookie=cookieValue()){
@@ -72,8 +73,9 @@ async function command(m,{http=fetch}={}){
  try{
   const byRoblox=new Map(links.map(([d,r])=>[r,d]));
   await resolveGame(http).catch(()=>{});
+  presences.cookieRefused=false;
   const list=(await presences(links.map(([,r])=>r),http)).map(p=>({...p,discordId:byRoblox.get(String(p.userId))}));
-  await m.reply({embeds:[payload(group(list,members))],allowedMentions:{parse:[]}});
+  await m.reply({...(presences.cookieRefused?{content:'⚠️ '+REFUSED}:{}),embeds:[payload(group(list,members))],allowedMentions:{parse:[]}});
  }catch(e){await m.reply({content:e.message,allowedMentions:{parse:[]}});}
  return true;
 }
@@ -92,6 +94,17 @@ function panelPayload(players,now=Date.now(),emoji='🏫'){
  return{embeds:[new EmbedBuilder().setColor(players.length?0x2ecc71:0x95a5a6).setTitle(`${emoji} En jeu sur SchoolRP · ${players.length}`)
   .setDescription(`${lines.join('\n')||'Aucun membre en jeu'}\n\n-# <@&${ROLE}> : XP x2 tant que tu es en jeu · mis à jour <t:${Math.floor(now/1000)}:R>`.slice(0,4000)).setFooter(require('../utils/qgBrand').footer())],allowedMentions:{parse:[]}};
 }
+// Cookie refusé 3 fois de suite : une seule alerte dans le journal de la direction, puis un message quand il remarche.
+let refusals=0;
+async function cookieAlert(guild,refused){
+ refusals=refused?refusals+1:0;
+ const alerted=!!a.state().schoolRobloxCookieAlert;
+ if(refused?alerted||refusals<3:!alerted||!cookieValue())return false;
+ const ch=await guild.channels.fetch(require('./qgDirectionJournal').CHANNEL).catch(()=>null);if(!ch)return false;
+ await ch.send({embeds:[new EmbedBuilder().setColor(refused?0xe74c3c:0x2ecc71).setTitle(refused?'🍪 Cookie Roblox refusé':'🍪 Cookie Roblox de nouveau valide').setDescription(refused?REFUSED+'\n\nEn attendant, le panel SchoolRP, le rôle XP x2, les grades Roblox et `=acp` ne marchent plus.':'Le panel SchoolRP, les grades Roblox et `=acp` peuvent de nouveau fonctionner.').setFooter(require('../utils/qgBrand').footer())],allowedMentions:{parse:[]}});
+ a.save(s=>{if(refused)s.schoolRobloxCookieAlert=Date.now();else delete s.schoolRobloxCookieAlert;});
+ return true;
+}
 let last=0;
 async function tick(guild,{now=Date.now(),http=fetch}={}){
  if(guild.id!==config.guildId||now-last<POLL-3000)return null;
@@ -105,7 +118,7 @@ async function tick(guild,{now=Date.now(),http=fetch}={}){
  let note='',list=[];
  try{list=links.length?await presences(links.map(([,r])=>r),http):[];}catch(e){note=e.message;}
  if(!links.length)note='Aucun membre n’a de compte Roblox lié (vérification).';
- else if(presences.cookieRefused)note='Le cookie Roblox est refusé (expiré ou mal collé) : seuls les profils publics sont visibles.';
+ else if(presences.cookieRefused)note=REFUSED;
  const playing=list.filter(onSchool).map(p=>({discordId:byRoblox.get(String(p.userId)),robloxId:String(p.userId)})).filter(p=>p.discordId);
  // Heure d'arrivée sur SchoolRP gardée tant que le joueur y reste.
  const prev=s.schoolRpPresence?.since||{},since={};
@@ -114,6 +127,7 @@ async function tick(guild,{now=Date.now(),http=fetch}={}){
  credit(playing.map(p=>p.discordId),elapsed,now);
  const players=playing.map(p=>({...p,since:since[p.discordId],robloxName:s.schoolEntryVerification?.[p.discordId]?.robloxName||null})).sort((x,y)=>x.since-y.since);
  if(note)console.warn('SchoolRP :',note);
+ if(links.length&&list.length)await cookieAlert(guild,presences.cookieRefused).catch(e=>console.error('Alerte cookie Roblox :',e.code||e.message));
  await roles(guild,members,new Set(players.map(p=>p.discordId))).catch(e=>console.error('Rôle en jeu SchoolRP :',e.code||e.message));
  await panel(guild,players,now).catch(e=>console.error('Panel SchoolRP :',e.code||e.message));
  return players;
@@ -133,4 +147,4 @@ async function panel(guild,players,now){
  if(msg)await msg.edit(p);else msg=await ch.send(p);
  a.save(x=>{(x.schoolRpPresence||={}).messageId=msg.id;});
 }
-module.exports={command,tick,PANEL_CHANNEL,_test:{gameEmoji,resolveGame,isSchool,presences,group,payload,panelPayload,credit,onSchool,reset:()=>{last=0;}}};
+module.exports={command,tick,PANEL_CHANNEL,_test:{cookieAlert,gameEmoji,resolveGame,isSchool,presences,group,payload,panelPayload,credit,onSchool,reset:()=>{last=0;refusals=0;}}};

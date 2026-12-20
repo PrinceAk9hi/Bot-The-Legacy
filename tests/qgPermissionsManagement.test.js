@@ -716,3 +716,20 @@ test('=acp : « Membre confirmé » trouvé malgré les grades + Gestion et + Re
  assert.equal(pick(roles.map(r=>r.rank===3?{...r,name:'Renommé'}:r),{}).rank,3,'par identifiant');
  assert.equal(pick(roles.map(r=>({...r,id:r.rank})),{}).rank,3,'par nom exact');
 });
+
+test('cookie Roblox : nettoyé, état vérifié, une alerte si refusé puis une quand il remarche',async()=>{
+ const rc=require('../utils/robloxCookie'),pr=require('../systems/qgPresence'),V='_|WARNING:-DO-NOT-SHARE-THIS.|_ABC123';
+ for(const raw of [V,`"${V}"`,`.ROBLOSECURITY=${V}; path=/`,` ${V.slice(0,12)}\n${V.slice(12)} `,`".ROBLOSECURITY=${V}"`])assert.equal(rc.cookie({ROBLOX_COOKIE:raw}),V);
+ assert.equal(rc.cookie({}),'');
+ const old=process.env.ROBLOX_COOKIE;pr._test.reset();a.save(s=>{delete s.schoolRobloxCookieAlert;});
+ const posts=[],guild={channels:{fetch:async()=>({send:async p=>posts.push(p.embeds[0].data.title)})}};
+ try{
+  delete process.env.ROBLOX_COOKIE;assert.equal((await rc.check()).status,'missing');
+  process.env.ROBLOX_COOKIE=V;
+  assert.equal((await rc.check(async()=>({ok:false,status:401}))).status,'refused');
+  assert.deepEqual(await rc.check(async()=>({ok:true,status:200,json:async()=>({name:'Compte'})})),{status:'ok',name:'Compte'});
+  for(let n=0;n<5;n++)await pr._test.cookieAlert(guild,true);
+  for(let n=0;n<3;n++)await pr._test.cookieAlert(guild,false);
+ }finally{if(old===undefined)delete process.env.ROBLOX_COOKIE;else process.env.ROBLOX_COOKIE=old;}
+ assert.deepEqual(posts,['🍪 Cookie Roblox refusé','🍪 Cookie Roblox de nouveau valide']);
+});

@@ -6,6 +6,14 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 134 — Cookie Roblox refusé signalé
+
+- Avec un cookie expiré, le panel SchoolRP affichait « Aucun membre en jeu » sans rien dire. Une alerte part maintenant dans
+  le journal de la direction (et un message quand il remarche) ; =enjeu et =diagnostic l'indiquent aussi.
+- =diagnostic affiche le compte Roblox connecté. Cookie nettoyé partout (guillemets, préfixe, retours à la ligne).
+- Ajouté : `utils/robloxCookie.js`. Modifiés : `systems/qgPresence.js`, `systems/qgDiagnostic.js`, `systems/qgAccept.js`,
+  `utils/qgRoblox.js`, tests.
+
 ## 133 — =acp avec les nouveaux grades Roblox
 
 - =acp refusait d'agir (« Plusieurs rangs Membre confirmé ») à cause des variantes + Gestion et + Recruteur. Le rang est

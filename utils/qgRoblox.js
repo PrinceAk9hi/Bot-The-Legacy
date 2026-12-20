@@ -33,7 +33,7 @@ const ROLES_TTL = 10 * 60000;
 let login = null, rolesCache = null, rolesAt = 0;
 async function ensureLogin() {
   if (!process.env.ROBLOX_COOKIE) throw Error('ROBLOX_COOKIE_MISSING');
-  login ||= noblox.setCookie(process.env.ROBLOX_COOKIE).catch(e => { login = null; throw e; });
+  login ||= noblox.setCookie(require('./robloxCookie').cookie()).catch(e => { login = null; throw e; });
   return login;
 }
 // Numéro actuel du rang (relu toutes les 10 minutes : il peut changer quand des rangs sont ajoutés).

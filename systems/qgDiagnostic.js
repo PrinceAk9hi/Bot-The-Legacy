@@ -4,6 +4,7 @@
 // - Rôles que le bot doit mentionner mais qui ne sont pas mentionnables (sans la permission de tout mentionner).
 // - Salons utilisés par le bot : introuvables, ou sans les permissions nécessaires (voir, écrire, se connecter…).
 // - Salons enregistrés dans la configuration qui ont été supprimés.
+// - Compte Roblox du bot : cookie valide, nom du compte, jeu SchoolRP reconnu.
 const {EmbedBuilder,PermissionFlagsBits:P,ChannelType:T}=require('discord.js');
 const a=require('../utils/qgAdmin'),config=require('../config/qg');
 
@@ -33,7 +34,7 @@ function channels(){
  ].filter(([id])=>id);
 }
 
-async function report(guild){
+async function report(guild,{http=fetch}={}){
  const me=await guild.members.fetchMe(),problems=[],ok=[];
  // 1. Permissions générales.
  const missing=GUILD_PERMS.filter(([k])=>!me.permissions.has(P[k])).map(([,l])=>l);
@@ -63,6 +64,11 @@ async function report(guild){
  const gone=[];
  for(const [key,id] of Object.entries(a.state().schoolChannels||{}))if(/^\d{17,20}$/.test(String(id))&&!guild.channels.cache.has(id))gone.push(`\`${key}\``);
  (gone.length?problems:ok).push(gone.length?`**Salons de la configuration supprimés :** ${gone.join(', ')}`:'Salons de la configuration');
+ // 6. Compte Roblox du bot.
+ const rbx=await require('../utils/robloxCookie').check(http);
+ if(rbx.status==='ok')ok.push(`Compte Roblox du bot connecté : **${rbx.name}**`);
+ else problems.push(`**Compte Roblox du bot :** ${{missing:'variable `ROBLOX_COOKIE` absente dans Railway',refused:'cookie refusé (expiré ou mal collé), à remettre dans `ROBLOX_COOKIE` sur Railway'}[rbx.status]||`vérification impossible (${rbx.error})`}`);
+ if(rbx.status==='ok'){const g=a.state().schoolRpGame;(g?.placeId||g?.universeId?ok:problems).push(g?.placeId||g?.universeId?'Jeu SchoolRP reconnu':'**Jeu SchoolRP :** lien de partage pas encore converti, reconnu seulement par son nom');}
  return{problems,ok};
 }
 function payload({problems,ok}){

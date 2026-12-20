@@ -6,6 +6,16 @@ Certains fichiers cités ont depuis été supprimés ou remplacés : la liste re
 l'état de la livraison, pas le dépôt actuel. Pour le détail de chaque version,
 consulter l'historique Git.
 
+## 136 — En jeu : communauté Roblox au lieu des amis
+
+- Le panel SchoolRP et =enjeu vérifient tous les membres de la communauté Roblox, en plus des comptes liés de la famille. Un
+  compte sans lien Discord apparaît sous son pseudo Roblox (sans rôle ni XP x2).
+- Joueurs dont la confidentialité Roblox cache le jeu : affichés à part (« jeu masqué »), avec le réglage à changer.
+- L'activité Discord « Joue à … SchoolRP » compte aussi comme en jeu.
+- Cookie refusé : l'alerte à la direction ne partait pas, Roblox refusant aussi les lectures sans compte. Le panel n'affiche
+  plus « Aucun membre en jeu » dans ce cas. =diagnostic vérifie la lecture de la communauté.
+- Modifiés : `systems/qgPresence.js`, `systems/qgDiagnostic.js`, tests.
+
 ## 135 — Candidature avec MP fermés
 
 - Si le bot ne peut pas envoyer la première question en MP, la personne reçoit une explication pour ouvrir ses MP au lieu

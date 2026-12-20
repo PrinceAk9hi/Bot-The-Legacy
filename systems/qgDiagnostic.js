@@ -68,7 +68,8 @@ async function report(guild,{http=fetch}={}){
  const rbx=await require('../utils/robloxCookie').check(http);
  if(rbx.status==='ok')ok.push(`Compte Roblox du bot connecté : **${rbx.name}**`);
  else problems.push(`**Compte Roblox du bot :** ${{missing:'variable `ROBLOX_COOKIE` absente dans Railway',refused:'cookie refusé (expiré ou mal collé), à remettre dans `ROBLOX_COOKIE` sur Railway'}[rbx.status]||`vérification impossible (${rbx.error})`}`);
- if(rbx.status==='ok'){const g=a.state().schoolRpGame;(g?.placeId||g?.universeId?ok:problems).push(g?.placeId||g?.universeId?'Jeu SchoolRP reconnu':'**Jeu SchoolRP :** lien de partage pas encore converti, reconnu seulement par son nom');}
+ if(rbx.status==='ok'){const g=a.state().schoolRpGame;(g?.placeId||g?.universeId?ok:problems).push(g?.placeId||g?.universeId?'Jeu SchoolRP reconnu':'**Jeu SchoolRP :** lien de partage pas encore converti, reconnu seulement par son nom');
+  const n=(await require('./qgPresence').communityMembers(http).catch(()=>[])).length;(n?ok:problems).push(n?`Communauté Roblox lue : ${n} membres`:'**Communauté Roblox :** liste des membres illisible avec ce compte');}
  return{problems,ok};
 }
 function payload({problems,ok}){

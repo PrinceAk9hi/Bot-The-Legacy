@@ -540,7 +540,7 @@ test('=enjeu : présences Roblox (jeton CSRF), SchoolRP en tête, autres jeux, e
  try{const list=await pr._test.presences(['1','2','3','4'],http);assert.equal(list.length,4);assert.deepEqual(calls,[null,'tok']);
   const members=new Map([['a',{}],['b',{}],['c',{}]]);
   const g=pr._test.group(list.map((p,n)=>({...p,discordId:['a','b','c','d'][n]})),members);
-  assert.deepEqual(g,{school:['<@a>'],game:['<@b> · Brookhaven'],online:['<@c>']});
+  assert.deepEqual(g,{school:['<@a>'],game:['<@b> · Brookhaven'],hidden:[],online:['<@c>']});
   assert.match(pr._test.payload(g).toJSON().description,/🏫 Sur SchoolRP \(1\)\*\*\n<@a>/);}
  finally{if(old===undefined)delete process.env.ROBLOX_COOKIE;else process.env.ROBLOX_COOKIE=old;}
 });
@@ -627,12 +627,12 @@ test('panel SchoolRP publié même si le cookie est refusé ou si personne n’a
  const pr=require('../systems/qgPresence'),now=Date.now();pr._test.reset();
  a.save(s=>{s.schoolEntryVerification={a:{robloxId:'1'}};delete s.schoolRpPresence;s.schoolRpGame={code:'8f4fd72ee5c7be428f075dec47689467',placeId:'111'};});
  const old=process.env.ROBLOX_COOKIE;process.env.ROBLOX_COOKIE='".ROBLOSECURITY=_|WARNING|abc"';const cookies=[];
- const http=async(url,o)=>{cookies.push(o.headers.cookie||null);if(o.headers.cookie)return{status:401,ok:false,headers:{get:()=>null}};return{ok:true,status:200,json:async()=>({userPresences:[{userId:1,userPresenceType:2,rootPlaceId:111}]})};};
+ const http=async(url,o)=>{cookies.push(o.headers.cookie||null);return{status:401,ok:false,headers:{get:()=>null}};};
  const members=new Collection([['a',{id:'a',user:{bot:false},roles:{cache:new Map([['1561363081018474626',{}]])}}]]);
  const posts=[];const guild={id:config.guildId,members:{cache:members,fetch:async()=>members},channels:{fetch:async()=>({isTextBased:()=>true,send:async p=>{posts.push(p);return{id:'m'};},messages:{fetch:async()=>null}})}};
  try{await pr.tick(guild,{now,http});}finally{if(old===undefined)delete process.env.ROBLOX_COOKIE;else process.env.ROBLOX_COOKIE=old;}
- assert.equal(cookies[0],'.ROBLOSECURITY=_|WARNING|abc','cookie nettoyé');assert.equal(cookies[1],null,'nouvel essai sans cookie');
- assert.match(posts[0].embeds[0].data.description,/<@a>/);assert.doesNotMatch(posts[0].embeds[0].data.description,/cookie/);
+ assert.equal(cookies[0],'.ROBLOSECURITY=_|WARNING|abc','cookie nettoyé');assert.ok(cookies.every(Boolean),'jamais d’essai sans cookie : Roblox le refuse');
+ assert.match(posts[0].embeds[0].data.description,/^Roblox ne répond pas/);assert.doesNotMatch(posts[0].embeds[0].data.description,/cookie/);
  pr._test.reset();a.save(s=>{s.schoolEntryVerification={};delete s.schoolRpPresence;});
  await pr.tick(guild,{now:now+999999,http});assert.match(posts[1].embeds[0].data.description,/^Aucun membre en jeu/);
 });
@@ -732,4 +732,39 @@ test('cookie Roblox : nettoyé, état vérifié, une alerte si refusé puis une 
   for(let n=0;n<3;n++)await pr._test.cookieAlert(guild,false);
  }finally{if(old===undefined)delete process.env.ROBLOX_COOKIE;else process.env.ROBLOX_COOKIE=old;}
  assert.deepEqual(posts,['🍪 Cookie Roblox refusé','🍪 Cookie Roblox de nouveau valide']);
+});
+
+test('SchoolRP : membres de la communauté Roblox vérifiés sans passer par les amis, jeu masqué affiché à part',async()=>{
+ const pr=require('../systems/qgPresence'),now=Date.now();pr._test.reset();
+ a.save(s=>{s.schoolEntryVerification={fam:{robloxId:'1',robloxName:'Fam'},ext:{robloxId:'2'},mask:{robloxId:'3',robloxName:'Mask'},disc:{robloxId:'4',robloxName:'Disc'}};delete s.schoolRpPresence;s.schoolDailyActivity={};s.schoolRpGame={code:'8f4fd72ee5c7be428f075dec47689467',placeId:'111'};});
+ const asked=[];let pages=0;
+ const http=async(url,o)=>{
+  if(url.includes('groups.roblox.com')){pages++;return{ok:true,status:200,json:async()=>url.includes('cursor=')?{data:[{user:{userId:5,username:'SansLien'}},{user:{userId:6,username:'SansLienMasque'}}]}:{data:[{user:{userId:1,username:'Fam'}},{user:{userId:2,username:'Ext'}}],nextPageCursor:'p2'}};}
+  asked.push(...JSON.parse(o.body).userIds);
+  return{ok:true,status:200,json:async()=>({userPresences:[{userId:1,userPresenceType:2,rootPlaceId:111},{userId:3,userPresenceType:2,lastLocation:'',placeId:null},{userId:4,userPresenceType:2,lastLocation:''},{userId:5,userPresenceType:2,rootPlaceId:111},{userId:6,userPresenceType:2,lastLocation:''}]})};};
+ const given=[];const mk=(id,fam,activities=[])=>({id,user:{bot:false},presence:{activities},roles:{cache:new Map(fam?[['1561363081018474626',{}]]:[]),add:async()=>given.push(id),remove:async()=>{}}});
+ const members=new Collection([['fam',mk('fam',true)],['ext',mk('ext',false,[{type:0,name:'SchoolRP'}])],['mask',mk('mask',true,[{type:4,name:'Custom Status',state:'SchoolRP'}])],['disc',mk('disc',true,[{type:0,name:'Roblox',details:'SchoolRP'}])]]);
+ const posts=[];const guild={id:config.guildId,members:{cache:members,fetch:async()=>members},channels:{fetch:async()=>({isTextBased:()=>true,send:async p=>{posts.push(p);return{id:'m'};},messages:{fetch:async()=>null}})}};
+ const old=process.env.ROBLOX_COOKIE;process.env.ROBLOX_COOKIE='c';
+ try{await pr.tick(guild,{now,http});await pr.tick(guild,{now:now+30000,http});}finally{if(old===undefined)delete process.env.ROBLOX_COOKIE;else process.env.ROBLOX_COOKIE=old;}
+ assert.deepEqual([...new Set(asked)].sort(),[1,3,4,5,6],'famille + communauté, sans le compte lié hors famille');assert.equal(pages,2,'communauté gardée 10 minutes');
+ const d=posts[0].embeds[0].data;assert.match(d.title,/SchoolRP · 3$/);
+ const [seen,masked]=d.description.split('🔒');
+ assert.match(seen,/<@fam> · `Fam`/);assert.match(seen,/<@disc>/);assert.match(seen,/^`SansLien` · depuis/m);assert.doesNotMatch(seen,/<@mask>/);
+ assert.match(masked,/jeu masqué \(2\)[\s\S]*<@mask> · `Mask`\n`SansLienMasque`/);assert.doesNotMatch(d.description,/<@ext>/);
+ assert.deepEqual([...new Set(given)].sort(),['disc','fam'],'pas de XP x2 pour un jeu masqué');
+ assert.deepEqual(Object.keys(a.state().schoolDailyActivity).sort(),['disc','fam']);
+ pr._test.reset();a.save(s=>{s.schoolEntryVerification={};delete s.schoolRpPresence;});
+});
+
+test('cookie refusé : la direction est alertée même quand aucune présence n’est lisible',async()=>{
+ const pr=require('../systems/qgPresence'),now=Date.now();pr._test.reset();
+ a.save(s=>{s.schoolEntryVerification={a:{robloxId:'1'}};delete s.schoolRpPresence;delete s.schoolRobloxCookieAlert;});
+ const http=async()=>({ok:false,status:401,headers:{get:()=>null}}),posts=[];
+ const members=new Collection([['a',{id:'a',user:{bot:false},roles:{cache:new Map([['1561363081018474626',{}]])}}]]);
+ const guild={id:config.guildId,members:{cache:members,fetch:async()=>members},channels:{fetch:async()=>({isTextBased:()=>true,send:async p=>{posts.push(p.embeds[0].data.title);return{id:'m'};},messages:{fetch:async()=>null}})}};
+ const old=process.env.ROBLOX_COOKIE;process.env.ROBLOX_COOKIE='c';
+ try{for(let n=0;n<4;n++)await pr.tick(guild,{now:now+n*30000,http});}finally{if(old===undefined)delete process.env.ROBLOX_COOKIE;else process.env.ROBLOX_COOKIE=old;}
+ assert.equal(posts.filter(t=>t==='🍪 Cookie Roblox refusé').length,1);
+ pr._test.reset();a.save(s=>{delete s.schoolRobloxCookieAlert;delete s.schoolRpPresence;s.schoolEntryVerification={};});
 });
